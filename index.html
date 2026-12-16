@@ -1287,6 +1287,45 @@
             <div class="formula-note">Status relay dipertahankan (tidak berubah) untuk mencegah relay bergetar (<em>chattering</em>).</div>
           </div>
 
+          <!-- ========================================================= -->
+          <!-- FORMULA TAMBAHAN 4: PERIODE SIKLUS SWITCHING (T_cycle)   -->
+          <!-- ========================================================= -->
+          <div class="formula-box">
+            <div class="formula-label">4. Estimasi Periode Siklus Switching (Cycle Time)</div>
+            <div class="formula-math">
+              $$T_{\text{cycle}} = t_{\text{ON}} + t_{\text{OFF}}$$
+            </div>
+            <div class="formula-note">
+              $t_{\text{ON}}$ adalah lama waktu pemanas menyala hingga suhu naik dari ambang <em>ON</em> ($T_{\text{setpoint}} - H$) mencapai <em>OFF</em> ($T_{\text{setpoint}}$); $t_{\text{OFF}}$ adalah lama waktu suhu turun kembali dari $T_{\text{setpoint}}$ ke $T_{\text{setpoint}} - H$ akibat kehilangan panas alami ruang inkubator.
+            </div>
+          </div>
+
+          <!-- ========================================================= -->
+          <!-- FORMULA TAMBAHAN 5: DUTY CYCLE PEMANASAN (%)              -->
+          <!-- ========================================================= -->
+          <div class="formula-box">
+            <div class="formula-label">5. Duty Cycle Pemanasan (Rasio Waktu Aktif)</div>
+            <div class="formula-math">
+              $$D_{\text{heater}} = \dfrac{t_{\text{ON}}}{t_{\text{ON}} + t_{\text{OFF}}} \times 100\%$$
+            </div>
+            <div class="formula-note">
+              Menunjukkan persentase waktu heater menyala dalam satu periode siklus histeresis penuh. Nilai ini berguna untuk memperkirakan konsumsi daya rata-rata elemen pemanas tanpa perlu kendali proporsional (PID).
+            </div>
+          </div>
+
+          <!-- ========================================================= -->
+          <!-- FORMULA TAMBAHAN 6: FREKUENSI SWITCHING & JEDA RELAY      -->
+          <!-- ========================================================= -->
+          <div class="formula-box">
+            <div class="formula-label">6. Frekuensi Switching Relay & Batas Proteksi</div>
+            <div class="formula-math">
+              $$f_{\text{switch}} = \dfrac{1}{T_{\text{cycle}}} \quad \text{dengan syarat} \quad t_{\text{ON}},\, t_{\text{OFF}} \ge t_{\text{min}} = 5\text{ detik}$$
+            </div>
+            <div class="formula-note">
+              Firmware menahan setiap perubahan status relay minimal $t_{\text{min}} = 5$ detik (<code>MIN_RELAY_STATE_MS</code>) agar frekuensi switching tetap rendah, sehingga umur pakai kontak relay <em>Active-LOW</em> tetap terjaga dari efek <em>chattering</em>.
+            </div>
+          </div>
+
           <ul class="const-list">
             <li><strong>Proteksi Relay Mekanis:</strong> Jeda minimum perpindahan status relay <em>Active-LOW</em> adalah $t_{\text{min}} = 5\text{ detik}$ (<code>MIN_RELAY_STATE_MS = 5000</code>).</li>
             <li><strong>Proteksi Over Temperature:</strong> Aktif otomatis jika suhu terbaca $T_{\text{MAX6675}} \ge T_{\text{setpoint}} + 3.0^\circ\text{C}$ sebanyak $2\times$ berturut-turut.</li>
@@ -1341,6 +1380,19 @@
               <p>Sirkulasi udara dari slider web (dikunci min. 30%, <em>kick-start</em> 1,5 dtk, darurat 100%).</p>
             </div>
             <span class="param-pill">30% – 100%</span>
+          </div>
+
+          <!-- ========================================================= -->
+          <!-- FORMULA TAMBAHAN 7: KONVERSI PWM EXHAUST FAN (DUTY CYCLE) -->
+          <!-- ========================================================= -->
+          <div class="formula-box">
+            <div class="formula-label">7. Konversi Target Web ke Sinyal PWM Exhaust Fan</div>
+            <div class="formula-math">
+              $$\text{Duty}_{\text{PWM}} = \dfrac{\text{Speed}_{\text{web}}}{100\%} \times 255 \,,\quad \text{Speed}_{\text{web}} \ge 30\%$$
+            </div>
+            <div class="formula-note">
+              Nilai persentase kecepatan (0–100%) dari slider web dikonversi menjadi nilai duty cycle 8-bit (0–255) untuk driver L298N. Firmware mengunci nilai minimum pada $30\%$ dan memaksa $100\%$ saat kondisi <em>Fault / Overheat</em> terdeteksi.
+            </div>
           </div>
         </div>
       </div>
