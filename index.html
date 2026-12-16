@@ -9,6 +9,19 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
 
+  <!-- KaTeX untuk Render Persamaan Matematis LaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false}
+      ],
+      ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
+      throwOnError: false
+    });"></script>
+
   <!-- Firebase App & Realtime Database SDK (Compat v9) -->
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
@@ -597,16 +610,19 @@
       letter-spacing: 0.06em;
       color: var(--text-muted);
       text-transform: uppercase;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
 
     .formula-math {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.86rem;
-      font-weight: 600;
+      font-size: 1.02rem;
       color: var(--accent);
       text-align: center;
-      padding: 6px 0;
+      padding: 4px 0;
+      overflow-x: auto;
+    }
+
+    .formula-math .katex-display {
+      margin: 0.35em 0;
     }
 
     .formula-note {
@@ -622,7 +638,7 @@
       color: var(--text-secondary);
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 7px;
     }
 
     .const-list strong {
@@ -1231,7 +1247,7 @@
       </div>
 
       <div class="grid-2">
-        <!-- KIRI: LOGIKA KENDALI HISTERESIS -->
+        <!-- KIRI: LOGIKA KENDALI HISTERESIS (DENGAN PERSAMAAN LATEX) -->
         <div class="card">
           <div class="card-header">
             <div class="card-title-group">
@@ -1244,31 +1260,37 @@
           </div>
 
           <p style="font-size: 0.82rem; color: var(--text-secondary);">
-            ESP32 membaca suhu titik panas utama dari sensor <strong>MAX6675</strong> setiap siklus <strong>Δt = 2 detik</strong> dan membandingkannya terhadap nilai <em>Setpoint</em> ($T_{\text{set}}$) dengan pita histeresis <strong>0.5°C</strong>:
+            ESP32 membaca suhu titik panas utama dari sensor <strong>MAX6675</strong> setiap siklus $\Delta t = 2\text{ detik}$ dan membandingkannya terhadap nilai <em>Setpoint</em> ($T_{\text{setpoint}}$) dengan pita histeresis $H = 0.5^\circ\text{C}$:
           </p>
 
           <div class="formula-box">
             <div class="formula-label">1. Kondisi Heater & Kipas Sirkulasi Menyala (ON)</div>
-            <div class="formula-math">T_MAX6675 < (T_setpoint − 0.5°C)</div>
-            <div class="formula-note">Contoh: pada setpoint 37.5°C, heater aktif saat suhu turun di bawah 37.0°C.</div>
+            <div class="formula-math">
+              $$T_{\text{MAX6675}} < \left(T_{\text{setpoint}} - 0.5^\circ\text{C}\right)$$
+            </div>
+            <div class="formula-note">Contoh: pada setpoint $37.5^\circ\text{C}$, heater aktif saat suhu turun di bawah $37.0^\circ\text{C}$.</div>
           </div>
 
           <div class="formula-box">
             <div class="formula-label">2. Kondisi Heater & Kipas Sirkulasi Mati (OFF)</div>
-            <div class="formula-math">T_MAX6675 ≥ T_setpoint</div>
-            <div class="formula-note">Contoh: heater langsung diputus begitu suhu mencapai atau melewati 37.5°C.</div>
+            <div class="formula-math">
+              $$T_{\text{MAX6675}} \ge T_{\text{setpoint}}$$
+            </div>
+            <div class="formula-note">Contoh: heater langsung diputus begitu suhu mencapai atau melewati $37.5^\circ\text{C}$.</div>
           </div>
 
           <div class="formula-box">
-            <div class="formula-label">3. Zona Pita Histeresis (Deadband 0.5°C)</div>
-            <div class="formula-math">(T_setpoint − 0.5°C) ≤ T_MAX6675 < T_setpoint</div>
+            <div class="formula-label">3. Zona Pita Histeresis (Deadband $H = 0.5^\circ\text{C}$)</div>
+            <div class="formula-math">
+              $$\left(T_{\text{setpoint}} - 0.5^\circ\text{C}\right) \le T_{\text{MAX6675}} < T_{\text{setpoint}}$$
+            </div>
             <div class="formula-note">Status relay dipertahankan (tidak berubah) untuk mencegah relay bergetar (<em>chattering</em>).</div>
           </div>
 
           <ul class="const-list">
-            <li><strong>Proteksi Relay Mekanis:</strong> Jeda minimum perpindahan status relay Active-LOW adalah <strong>5 detik</strong> (<code>MIN_RELAY_STATE_MS = 5000</code>).</li>
-            <li><strong>Proteksi Over Temperature:</strong> Aktif otomatis jika suhu terbaca <strong>≥ Setpoint + 3.0°C</strong> sebanyak <strong>2× berturut-turut</strong>.</li>
-            <li><strong>Validasi Sensor MAX6675:</strong> Rentang valid <strong>5.0°C – 100.0°C</strong>. Gagal baca <strong>3× berturut-turut</strong> mengunci mode <em>Fault Latched</em> (Heater OFF, Exhaust 100%).</li>
+            <li><strong>Proteksi Relay Mekanis:</strong> Jeda minimum perpindahan status relay <em>Active-LOW</em> adalah $t_{\text{min}} = 5\text{ detik}$ (<code>MIN_RELAY_STATE_MS = 5000</code>).</li>
+            <li><strong>Proteksi Over Temperature:</strong> Aktif otomatis jika suhu terbaca $T_{\text{MAX6675}} \ge T_{\text{setpoint}} + 3.0^\circ\text{C}$ sebanyak $2\times$ berturut-turut.</li>
+            <li><strong>Validasi Sensor MAX6675:</strong> Rentang valid $5.0^\circ\text{C} \le T_{\text{MAX6675}} \le 100.0^\circ\text{C}$. Gagal baca $3\times$ berturut-turut mengunci mode <em>Fault Latched</em> (Heater OFF, Exhaust $100\%$).</li>
           </ul>
         </div>
 
