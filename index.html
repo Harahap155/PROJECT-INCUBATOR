@@ -943,15 +943,62 @@
     /* CATALOG */
     .catalog-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 18px;
     }
 
     .member-card {
-      padding: 20px;
+      padding: 16px;
       border-radius: var(--radius-md);
       background: var(--bg-formula);
       border: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .member-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .member-photo-wrap {
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      max-height: 255px;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .member-photo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+      transition: transform 0.3s ease;
+    }
+
+    .member-card:hover .member-photo-wrap img {
+      transform: scale(1.03);
+    }
+
+    .lecturer-avatar {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .member-role {
@@ -960,19 +1007,21 @@
       letter-spacing: 0.06em;
       text-transform: uppercase;
       color: var(--accent);
-      margin-bottom: 6px;
+      margin-bottom: 5px;
     }
 
     .member-name {
-      font-size: 0.96rem;
+      font-size: 0.95rem;
       font-weight: 800;
       margin-bottom: 4px;
+      line-height: 1.3;
     }
 
     .member-id {
       font-family: 'JetBrains Mono', monospace;
       font-size: 0.78rem;
       color: var(--text-secondary);
+      margin-top: auto;
     }
 
     /* TOAST */
@@ -1301,7 +1350,7 @@
           <p class="kpi-desc">Pemantauan suhu udara ruang dan kelembapan relatif (RH) inkubator (kadaluwarsa > 30 dtk).</p>
         </div>
 
-        <!-- KPI 3: STATUS KENDALI HEATER (PENGGANTI DAYA OUTPUT PID) -->
+        <!-- KPI 3: STATUS KENDALI HEATER -->
         <div class="card">
           <div class="card-header">
             <div class="card-title-group">
@@ -1526,25 +1575,46 @@
         </p>
 
         <div class="catalog-grid">
+          <!-- DOSEN PENGAMPU -->
           <div class="member-card">
+            <div class="member-photo-wrap">
+              <div class="lecturer-avatar">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+                  <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+                </svg>
+              </div>
+            </div>
             <div class="member-role">Dosen Pengampu</div>
             <div class="member-name">Nur Yanti, S.T., M.T.</div>
             <div class="member-id">Instrumentasi & Sistem Kendali</div>
           </div>
 
+          <!-- ANGGOTA 1: MUHAMMAD AKBAR RIZKY SAPUTRA -->
           <div class="member-card">
+            <div class="member-photo-wrap">
+              <img src="images/foto-akbar.jpg" alt="Muhammad Akbar Rizky Saputra" loading="lazy" />
+            </div>
             <div class="member-role">Anggota Kelompok • 2TE1</div>
             <div class="member-name">Muhammad Akbar Rizky Saputra</div>
             <div class="member-id">NIM: 932025012</div>
           </div>
 
+          <!-- ANGGOTA 2: ROZAQ YULIAN HARAHAP -->
           <div class="member-card">
+            <div class="member-photo-wrap">
+              <img src="images/foto-rozaq.jpg" alt="Rozaq Yulian Harahap" loading="lazy" />
+            </div>
             <div class="member-role">Anggota Kelompok • 2TE1</div>
             <div class="member-name">Rozaq Yulian Harahap</div>
             <div class="member-id">NIM: 932025013</div>
           </div>
 
+          <!-- ANGGOTA 3: CINDY PRAMESTIKA WIJAYANTI -->
           <div class="member-card">
+            <div class="member-photo-wrap">
+              <img src="images/foto-cindy.jpg" alt="Cindy Pramestika Wijayanti" loading="lazy" />
+            </div>
             <div class="member-role">Anggota Kelompok • 2TE1</div>
             <div class="member-name">Cindy Pramestika Wijayanti</div>
             <div class="member-id">NIM: 932025010</div>
