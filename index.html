@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Smart Inkubator Histeresis — Rekayasa Elektro</title>
+  <link rel="icon" type="image/jpeg" href="images/Logo-Rekayasa-Elektro.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
@@ -122,16 +123,25 @@
     }
 
     .brand-icon {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, #f39c12, #a84a67);
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      background: #121214;
+      border: 1px solid var(--border-color);
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #fff;
+      overflow: hidden;
+      padding: 4px;
       flex-shrink: 0;
-      box-shadow: 0 4px 10px rgba(168, 74, 103, 0.25);
+      box-shadow: 0 4px 10px rgba(35, 31, 32, 0.14);
+    }
+
+    .brand-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
     }
 
     .brand-title {
@@ -521,24 +531,34 @@
 
     .hero-badge-box {
       text-align: center;
-      padding: 18px 22px;
+      padding: 20px 24px;
       background: var(--bg-surface);
       border: 1px solid var(--border-color);
       border-radius: var(--radius-md);
       flex-shrink: 0;
-      min-width: 195px;
+      min-width: 205px;
     }
 
     .hero-emblem {
-      width: 56px;
-      height: 56px;
-      margin: 0 auto 10px;
-      border-radius: 14px;
-      background: var(--accent-soft);
-      color: var(--accent);
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 12px;
+      border-radius: 16px;
+      background: #121214;
+      border: 1px solid var(--border-color);
       display: flex;
       align-items: center;
       justify-content: center;
+      overflow: hidden;
+      padding: 6px;
+      box-shadow: 0 6px 16px rgba(35, 31, 32, 0.14);
+    }
+
+    .hero-emblem img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
     }
 
     .hero-std-label {
@@ -1086,9 +1106,7 @@
     <div>
       <div class="brand">
         <div class="brand-icon">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>
-          </svg>
+          <img src="images/Logo-Rekayasa-Elektro.jpg" alt="Logo Rekayasa Elektro" />
         </div>
         <div>
           <div class="brand-title">Inkubator Histeresis</div>
@@ -1205,9 +1223,7 @@
 
         <div class="hero-badge-box">
           <div class="hero-emblem">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-              <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
-            </svg>
+            <img src="images/Logo-Rekayasa-Elektro.jpg" alt="Logo Rekayasa Elektro" />
           </div>
           <div class="hero-std-label">Standar Inkubasi</div>
           <div class="hero-std-val">37.5°C • 55%–65% RH</div>
