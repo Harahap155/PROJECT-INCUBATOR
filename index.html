@@ -1,2927 +1,2005 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="light">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Smart Inkubator PID — Rekayasa Elektro</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Inkubator Histeresis — Rekayasa Elektro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
 
-<!-- Tipografi Editorial Eropa: Lora (Serif Akademik) & Inter (Sans-Serif Bersih) -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,600;0,700;1,500&display=swap" rel="stylesheet">
+  <!-- Firebase App & Realtime Database SDK (Compat v9) -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-<!-- KaTeX untuk Rendering Persamaan Matematis -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <style>
+    :root {
+      --bg-page: #f8f7f8;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f4f1f2;
+      --bg-formula: #fbf9fa;
+      --border-color: #ece6e8;
+      --border-strong: #dfd5d8;
 
-<style>
-  :root{
-    /* Palet Soft Blush & Dusty Rose (European Collegiate Light) */
-    --bg-canvas:#fcf8f9;
-    --bg-subtle:#f7eff2;
-    --surface:#ffffff;
-    --surface-tint:#faf3f5;
-    --sidebar-bg:#fdfafb;
+      --accent: #a84a67;
+      --accent-hover: #8f3b55;
+      --accent-soft: #f7ebef;
+      --accent-border: #e8c8d2;
 
-    --border-hairline:#eedce1;
-    --border-focus:#d6a7b5;
+      --text-main: #231f20;
+      --text-secondary: #685f62;
+      --text-muted: #988e91;
 
-    --rose-tint:#f5e5ea;
-    --rose-soft:#e8c7d1;
-    --rose-primary:#b55872;
-    --rose-deep:#8e3d54;
-    --rose-ink:#6b293c;
+      --green-bg: #e7f7ee;
+      --green-text: #1b7f48;
+      --green-dot: #27ae60;
 
-    --text-main:#2c1e23;
-    --text-secondary:#5c474f;
-    --text-muted:#8a727b;
+      --red-bg: #fdeceb;
+      --red-text: #c0392b;
+      --red-dot: #e74c3c;
 
-    --shadow-xs:0 1px 3px rgba(65, 35, 45, 0.03);
-    --shadow-sm:0 4px 16px rgba(65, 35, 45, 0.045);
+      --amber-bg: #fef5e6;
+      --amber-text: #b9770e;
 
-    --green-ok:#2e7d5b;
-    --green-bg:#eaf5f0;
-    --green-border:#bfe0d1;
-
-    --amber-heat:#c26a38;
-    --amber-bg:#fbf0e9;
-    --amber-border:#edd0be;
-
-    --red-danger:#b83b4b;
-    --red-bg:#fcecef;
-    --red-border:#efc2c9;
-
-    --sidebar-w:250px;
-  }
-
-  :root[data-theme="dark"]{
-    /* Palet Evening Study Rose (Dark Mode Lembut) */
-    --bg-canvas:#161012;
-    --bg-subtle:#1d1518;
-    --surface:#21181b;
-    --surface-tint:#291e22;
-    --sidebar-bg:#1a1315;
-
-    --border-hairline:#36272c;
-    --border-focus:#664550;
-
-    --rose-tint:#362229;
-    --rose-soft:#543540;
-    --rose-primary:#d97b95;
-    --rose-deep:#eba3b7;
-    --rose-ink:#f7d5df;
-
-    --text-main:#f3e8ec;
-    --text-secondary:#cbb6be;
-    --text-muted:#967e87;
-
-    --shadow-xs:0 1px 3px rgba(0, 0, 0, 0.2);
-    --shadow-sm:0 6px 20px rgba(0, 0, 0, 0.28);
-
-    --green-ok:#63c79b;
-    --green-bg:#1c3329;
-    --green-border:#2d5242;
-
-    --amber-heat:#e5976a;
-    --amber-bg:#38261c;
-    --amber-border:#593c2c;
-
-    --red-danger:#e87483;
-    --red-bg:#3b1e23;
-    --red-border:#5e2f37;
-  }
-
-  *{ box-sizing:border-box; }
-
-  html, body{
-    margin:0;
-    width:100%;
-    min-height:100%;
-    font-family:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    background-color:var(--bg-canvas);
-    color:var(--text-main);
-    -webkit-font-smoothing:antialiased;
-    overflow-x:hidden;
-    transition:background-color 0.3s ease, color 0.3s ease;
-  }
-
-  h1, h2, h3.serif-title, .font-serif{
-    font-family:'Lora', Georgia, serif;
-  }
-
-  .num-tabular{
-    font-variant-numeric:tabular-nums;
-  }
-
-  /* =========================================================
-     ANIMASI LOGO REKAYASA ELEKTRO (HALUS & ELEGAN)
-     ========================================================= */
-  .re-logo-svg{
-    overflow:visible;
-    display:inline-block;
-  }
-  .re-logo-float{
-    animation:logoFloat 3.2s ease-in-out infinite alternate;
-  }
-  .re-logo-flames{
-    transform-origin:136px 106px;
-    animation:flameSway 2.4s ease-in-out infinite alternate;
-  }
-  .re-logo-gear{
-    transform-origin:112px 132px;
-    animation:gearNudge 5.5s ease-in-out infinite alternate;
-  }
-  @keyframes logoFloat{
-    0%{ transform:translateY(0px); }
-    100%{ transform:translateY(-4px); }
-  }
-  @keyframes flameSway{
-    0%{ transform:rotate(-2deg) scale(0.99); }
-    100%{ transform:rotate(3deg) scale(1.02); }
-  }
-  @keyframes gearNudge{
-    0%{ transform:rotate(-1.5deg); }
-    100%{ transform:rotate(1.5deg); }
-  }
-  @keyframes logoSpinPop{
-    0%{ transform:scale(1) rotate(0deg); }
-    50%{ transform:scale(1.12) rotate(-8deg); }
-    100%{ transform:scale(1) rotate(0deg); }
-  }
-  .logo-clicked{
-    animation:logoSpinPop 0.45s ease !important;
-  }
-
-  /* =========================================================
-     LAYOUT UTAMA & SIDEBAR
-     ========================================================= */
-  .app-shell{
-    display:flex;
-    min-height:100vh;
-    width:100%;
-  }
-
-  .sidebar{
-    position:fixed;
-    top:0;
-    left:0;
-    bottom:0;
-    width:var(--sidebar-w);
-    background:var(--sidebar-bg);
-    border-right:1px solid var(--border-hairline);
-    padding:24px 18px;
-    display:flex;
-    flex-direction:column;
-    justify-content:space-between;
-    z-index:100;
-    transition:transform 0.28s cubic-bezier(.16,1,.3,1);
-  }
-
-  .sidebar-brand{
-    display:flex;
-    align-items:center;
-    gap:12px;
-    padding-bottom:20px;
-    border-bottom:1px solid var(--border-hairline);
-    margin-bottom:20px;
-  }
-  .mascot-btn{
-    width:44px;
-    height:44px;
-    border-radius:12px;
-    background:var(--surface);
-    border:1px solid var(--border-hairline);
-    box-shadow:var(--shadow-xs);
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    cursor:pointer;
-    flex-shrink:0;
-    transition:border-color 0.2s ease, transform 0.2s ease;
-  }
-  .mascot-btn:hover{
-    border-color:var(--border-focus);
-    transform:translateY(-1px);
-  }
-  .sidebar-brand-title{
-    font-family:'Lora', Georgia, serif;
-    font-size:1.05rem;
-    font-weight:700;
-    color:var(--text-main);
-    line-height:1.2;
-  }
-  .sidebar-brand-sub{
-    font-size:.7rem;
-    font-weight:600;
-    letter-spacing:0.04em;
-    text-transform:uppercase;
-    color:var(--rose-primary);
-    margin-top:3px;
-  }
-
-  .nav-section-label{
-    font-size:.66rem;
-    font-weight:600;
-    text-transform:uppercase;
-    letter-spacing:0.08em;
-    color:var(--text-muted);
-    padding:0 10px;
-    margin-bottom:8px;
-  }
-
-  .sidebar-nav{
-    display:flex;
-    flex-direction:column;
-    gap:4px;
-  }
-
-  .nav-item{
-    width:100%;
-    display:flex;
-    align-items:center;
-    gap:11px;
-    padding:10px 12px;
-    border-radius:10px;
-    border:1px solid transparent;
-    background:transparent;
-    color:var(--text-secondary);
-    font-family:inherit;
-    font-size:.86rem;
-    font-weight:500;
-    cursor:pointer;
-    text-align:left;
-    transition:all 0.18s ease;
-  }
-  .nav-item:hover{
-    background:var(--surface-tint);
-    color:var(--text-main);
-  }
-  .nav-item.active{
-    background:var(--rose-tint);
-    color:var(--rose-ink);
-    border-color:var(--rose-soft);
-    font-weight:600;
-  }
-  .nav-item .nav-icon{
-    width:28px;
-    height:28px;
-    border-radius:8px;
-    background:var(--surface);
-    border:1px solid var(--border-hairline);
-    color:var(--text-muted);
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    flex-shrink:0;
-    transition:all 0.18s ease;
-  }
-  .nav-item.active .nav-icon{
-    background:var(--rose-primary);
-    border-color:var(--rose-primary);
-    color:#fff;
-  }
-  .nav-item-text{
-    display:flex;
-    flex-direction:column;
-  }
-  .nav-item-sub{
-    font-size:.69rem;
-    font-weight:400;
-    color:var(--text-muted);
-    margin-top:1px;
-  }
-  .nav-item.active .nav-item-sub{
-    color:var(--rose-deep);
-  }
-
-  .sidebar-footer{
-    background:var(--surface);
-    border:1px solid var(--border-hairline);
-    border-radius:12px;
-    padding:12px 14px;
-    display:flex;
-    flex-direction:column;
-    gap:8px;
-  }
-  .sb-status-title{
-    font-size:.66rem;
-    font-weight:600;
-    text-transform:uppercase;
-    letter-spacing:0.07em;
-    color:var(--text-muted);
-    margin-bottom:2px;
-  }
-  .sb-status-row{
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    font-size:.75rem;
-    font-weight:500;
-    color:var(--text-secondary);
-  }
-  .sb-badge{
-    display:inline-flex;
-    align-items:center;
-    gap:7px;
-  }
-
-  .sidebar-backdrop{
-    display:none;
-    position:fixed;
-    inset:0;
-    background:rgba(30, 18, 22, 0.28);
-    backdrop-filter:blur(2px);
-    z-index:90;
-  }
-  .sidebar-backdrop.show{ display:block; }
-
-  /* =========================================================
-     MAIN CONTENT & TOPBAR
-     ========================================================= */
-  .main-area{
-    flex:1;
-    min-width:0;
-    margin-left:var(--sidebar-w);
-    padding:22px 28px 56px;
-    width:calc(100% - var(--sidebar-w));
-  }
-  .content-inner{
-    max-width:1080px;
-    width:100%;
-    margin:0 auto;
-    min-width:0;
-  }
-
-  @media (max-width: 920px){
-    .sidebar{ transform:translateX(-100%); }
-    .sidebar.open{ transform:translateX(0); }
-    .main-area{
-      margin-left:0;
-      width:100%;
-      padding:14px 14px 48px;
+      --shadow-sm: 0 2px 8px rgba(35, 31, 32, 0.03);
+      --shadow-md: 0 6px 20px rgba(35, 31, 32, 0.05);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
     }
-  }
 
-  .topbar{
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    flex-wrap:wrap;
-    gap:12px;
-    padding-bottom:16px;
-    border-bottom:1px solid var(--border-hairline);
-    margin-bottom:18px;
-  }
+    [data-theme="dark"] {
+      --bg-page: #141213;
+      --bg-surface: #1d191b;
+      --bg-subtle: #262123;
+      --bg-formula: #221d1f;
+      --border-color: #2f282b;
+      --border-strong: #3e3539;
 
-  .topbar-left{
-    display:flex;
-    align-items:center;
-    gap:11px;
-    min-width:0;
-    flex:1;
-  }
-  .menu-toggle{
-    display:none;
-    width:38px;
-    height:38px;
-    border-radius:9px;
-    border:1px solid var(--border-hairline);
-    background:var(--surface);
-    color:var(--text-main);
-    cursor:pointer;
-    align-items:center;
-    justify-content:center;
-    flex-shrink:0;
-  }
-  @media (max-width: 920px){
-    .menu-toggle{ display:flex; }
-  }
+      --accent: #d46a8b;
+      --accent-hover: #e07d9c;
+      --accent-soft: rgba(212, 106, 139, 0.14);
+      --accent-border: rgba(212, 106, 139, 0.32);
 
-  .page-heading{
-    min-width:0;
-  }
-  .page-heading h1{
-    margin:0;
-    font-size:1.35rem;
-    font-weight:700;
-    color:var(--text-main);
-    display:flex;
-    align-items:center;
-    gap:8px;
-    flex-wrap:wrap;
-    line-height:1.25;
-  }
-  .pid-tag{
-    font-family:'Inter', sans-serif;
-    font-size:.64rem;
-    font-weight:600;
-    letter-spacing:0.06em;
-    text-transform:uppercase;
-    padding:3px 8px;
-    border-radius:6px;
-    background:var(--rose-tint);
-    color:var(--rose-deep);
-    border:1px solid var(--rose-soft);
-    white-space:nowrap;
-  }
-  .page-heading p{
-    margin:4px 0 0;
-    font-size:.79rem;
-    color:var(--text-muted);
-    font-weight:400;
-    line-height:1.4;
-  }
+      --text-main: #f3eff0;
+      --text-secondary: #b7adb0;
+      --text-muted: #847a7d;
 
-  .mobile-tabs{
-    display:none;
-    width:100%;
-    gap:6px;
-    padding-top:4px;
-  }
-  @media (max-width: 920px){
-    .mobile-tabs{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); }
-  }
-  .mobile-tab-btn{
-    padding:8px 8px;
-    border-radius:9px;
-    border:1px solid var(--border-hairline);
-    background:var(--surface);
-    color:var(--text-secondary);
-    font-family:inherit;
-    font-size:.79rem;
-    font-weight:500;
-    cursor:pointer;
-    text-align:center;
-    transition:all 0.18s ease;
-  }
-  .mobile-tab-btn.active{
-    background:var(--rose-tint);
-    color:var(--rose-ink);
-    border-color:var(--rose-soft);
-    font-weight:600;
-  }
+      --green-bg: rgba(39, 174, 96, 0.15);
+      --green-text: #58d68d;
+      --green-dot: #2ecc71;
 
-  .nav-right{
-    display:flex;
-    align-items:center;
-    flex-wrap:wrap;
-    gap:8px;
-  }
+      --red-bg: rgba(231, 76, 60, 0.16);
+      --red-text: #f1948a;
+      --red-dot: #e74c3c;
 
-  .status-pill{
-    display:inline-flex;
-    align-items:center;
-    gap:6px;
-    padding:5px 10px;
-    border-radius:8px;
-    font-size:.73rem;
-    font-weight:500;
-    background:var(--surface);
-    border:1px solid var(--border-hairline);
-    color:var(--text-secondary);
-    min-width:0;
-  }
-  .status-pill span:last-child{
-    overflow:hidden;
-    text-overflow:ellipsis;
-    white-space:nowrap;
-  }
-  .status-pill.online{
-    border-color:var(--green-border);
-    background:var(--green-bg);
-    color:var(--green-ok);
-  }
-  .status-pill.offline{
-    border-color:var(--red-border);
-    background:var(--red-bg);
-    color:var(--red-danger);
-  }
-  .dot{
-    width:7px;
-    height:7px;
-    border-radius:50%;
-    background:var(--text-muted);
-    flex-shrink:0;
-  }
-  .status-pill.online .dot, .dot.online{
-    background:var(--green-ok);
-  }
-  .status-pill.offline .dot, .dot.offline{
-    background:var(--red-danger);
-  }
+      --amber-bg: rgba(243, 156, 18, 0.16);
+      --amber-text: #f8c471;
 
-  .icon-btn{
-    display:inline-flex;
-    align-items:center;
-    justify-content:center;
-    gap:6px;
-    background:var(--surface);
-    color:var(--text-secondary);
-    border:1px solid var(--border-hairline);
-    border-radius:8px;
-    padding:6px 11px;
-    font-family:inherit;
-    font-size:.74rem;
-    font-weight:500;
-    cursor:pointer;
-    transition:all 0.18s ease;
-  }
-  .icon-btn:hover{
-    background:var(--surface-tint);
-    border-color:var(--border-focus);
-    color:var(--text-main);
-  }
-
-  @media (max-width: 600px){
-    .page-heading h1{ font-size:1.15rem; }
-    .page-heading p{ font-size:.75rem; }
-    .nav-right{
-      display:grid;
-      grid-template-columns:minmax(0, 1fr) minmax(0, 1fr);
-      width:100%;
-      gap:7px;
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
     }
-    .status-pill, .icon-btn{
-      width:100%;
-      justify-content:center;
-      padding:6px 8px;
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
     }
-  }
 
-  /* ---------- View Transitions ---------- */
-  .view-section{
-    display:none;
-    width:100%;
-    min-width:0;
-    animation:fadeIn 0.25s ease;
-  }
-  .view-section.active{ display:block; }
-  @keyframes fadeIn{
-    from{ opacity:0; transform:translateY(4px); }
-    to{ opacity:1; transform:translateY(0); }
-  }
-
-  /* ---------- Alert Banner ---------- */
-  .fault-banner{
-    display:none;
-    align-items:center;
-    justify-content:space-between;
-    gap:10px;
-    flex-wrap:wrap;
-    background:var(--red-bg);
-    border:1px solid var(--red-border);
-    color:var(--red-danger);
-    padding:12px 14px;
-    border-radius:12px;
-    margin-bottom:18px;
-    font-size:.8rem;
-    line-height:1.45;
-  }
-  .fault-banner.active{ display:flex; }
-
-  /* ---------- Base Card ---------- */
-  .card{
-    background:var(--surface);
-    border:1px solid var(--border-hairline);
-    border-radius:14px;
-    padding:20px 22px;
-    box-shadow:var(--shadow-xs);
-    min-width:0;
-    max-width:100%;
-    transition:border-color 0.2s ease;
-  }
-  .card:hover{
-    border-color:var(--border-focus);
-  }
-  @media (max-width: 520px){
-    .card{
-      padding:16px 15px;
-      border-radius:13px;
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      transition: background-color 0.25s ease, color 0.25s ease;
     }
-  }
 
-  .card-header{
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:8px;
-    margin-bottom:13px;
-    flex-wrap:wrap;
-  }
-  .card-title{
-    margin:0;
-    font-size:1.02rem;
-    font-weight:700;
-    color:var(--text-main);
-    display:flex;
-    align-items:center;
-    gap:8px;
-    line-height:1.3;
-  }
-  .card-title svg{
-    color:var(--rose-primary);
-    flex-shrink:0;
-  }
-  .chip{
-    font-size:.68rem;
-    font-weight:600;
-    letter-spacing:0.03em;
-    padding:3px 9px;
-    border-radius:6px;
-    background:var(--surface-tint);
-    color:var(--text-muted);
-    border:1px solid var(--border-hairline);
-    white-space:nowrap;
-  }
-
-  /* =========================================================
-     BERANDA (EUROPEAN COLLEGIATE MONOGRAPH STYLE)
-     ========================================================= */
-  .home-hero{
-    background:var(--surface);
-    border:1px solid var(--border-hairline);
-    border-radius:16px;
-    padding:26px 28px;
-    margin-bottom:18px;
-    box-shadow:var(--shadow-sm);
-    display:grid;
-    grid-template-columns:minmax(0, 1.55fr) minmax(0, 0.65fr);
-    gap:22px;
-    align-items:center;
-    max-width:100%;
-  }
-  @media (max-width: 760px){
-    .home-hero{
-      grid-template-columns:minmax(0, 1fr);
-      padding:20px 16px;
-      gap:18px;
+    /* SIDEBAR */
+    .sidebar {
+      width: 248px;
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-color);
+      padding: 22px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 40;
+      transition: transform 0.25s ease, background-color 0.25s ease;
     }
-  }
-  .hero-kicker{
-    font-size:.67rem;
-    font-weight:600;
-    text-transform:uppercase;
-    letter-spacing:0.08em;
-    color:var(--rose-primary);
-    margin-bottom:8px;
-    display:block;
-    line-height:1.4;
-  }
-  .home-hero h2{
-    margin:0 0 10px;
-    font-size:1.5rem;
-    font-weight:700;
-    color:var(--text-main);
-    line-height:1.28;
-  }
-  @media (max-width: 520px){
-    .home-hero h2{ font-size:1.3rem; }
-  }
-  .home-hero p{
-    margin:0 0 16px;
-    font-size:.86rem;
-    line-height:1.65;
-    color:var(--text-secondary);
-  }
-  .cta-btn{
-    display:inline-flex;
-    align-items:center;
-    justify-content:center;
-    gap:8px;
-    padding:10px 18px;
-    border-radius:10px;
-    border:1px solid var(--rose-primary);
-    background:var(--rose-primary);
-    color:#fff;
-    font-family:inherit;
-    font-size:.83rem;
-    font-weight:600;
-    cursor:pointer;
-    transition:background-color 0.18s ease, transform 0.18s ease;
-  }
-  .cta-btn:hover{
-    background:var(--rose-deep);
-    border-color:var(--rose-deep);
-    transform:translateY(-1px);
-  }
-  @media (max-width: 480px){
-    .cta-btn{ width:100%; }
-  }
 
-  .hero-crest-card{
-    background:var(--surface-tint);
-    border:1px solid var(--border-hairline);
-    border-radius:14px;
-    padding:18px 16px;
-    text-align:center;
-    min-width:0;
-  }
-  .hero-logo-svg{
-    width:80px;
-    height:86px;
-    margin-bottom:8px;
-  }
-  .crest-label{
-    font-size:.7rem;
-    font-weight:600;
-    text-transform:uppercase;
-    letter-spacing:0.06em;
-    color:var(--text-muted);
-    margin-bottom:6px;
-  }
-  .spec-badge{
-    display:inline-block;
-    font-size:.75rem;
-    font-weight:600;
-    color:var(--rose-ink);
-    background:var(--surface);
-    border:1px solid var(--rose-soft);
-    padding:4px 12px;
-    border-radius:6px;
-  }
-
-  .home-two-col{
-    display:grid;
-    grid-template-columns:minmax(0, 1.12fr) minmax(0, 0.88fr);
-    gap:18px;
-    margin-bottom:18px;
-    width:100%;
-  }
-  @media (max-width: 860px){
-    .home-two-col{
-      grid-template-columns:minmax(0, 1fr);
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 4px 8px 20px;
+      border-bottom: 1px solid var(--border-color);
     }
-  }
 
-  .prose-text{
-    font-size:.85rem;
-    line-height:1.65;
-    color:var(--text-secondary);
-    margin:0 0 13px;
-    overflow-wrap:break-word;
-  }
-
-  .equation-box{
-    background:var(--surface-tint);
-    border:1px solid var(--border-hairline);
-    border-left:3px solid var(--rose-primary);
-    border-radius:10px;
-    padding:13px 14px;
-    margin:11px 0;
-    max-width:100%;
-    min-width:0;
-  }
-  .equation-caption{
-    font-size:.68rem;
-    font-weight:600;
-    color:var(--text-muted);
-    margin-bottom:6px;
-    text-transform:uppercase;
-    letter-spacing:0.05em;
-    text-align:left;
-    line-height:1.35;
-  }
-  .equation-math{
-    width:100%;
-    overflow-x:auto;
-    overflow-y:hidden;
-    -webkit-overflow-scrolling:touch;
-    text-align:center;
-    padding:2px 0;
-  }
-  .equation-vars{
-    margin-top:8px;
-    padding-top:8px;
-    border-top:1px solid var(--border-hairline);
-    font-size:.75rem;
-    color:var(--text-secondary);
-    line-height:1.55;
-    text-align:left;
-    overflow-wrap:break-word;
-  }
-  .katex{ font-size:1.0em !important; color:var(--text-main); }
-  .katex-display{ margin:0.25em 0 !important; }
-  @media (max-width: 520px){
-    .katex{ font-size:0.84em !important; }
-  }
-
-  .pid-terms-grid{
-    display:grid;
-    grid-template-columns:repeat(3, minmax(0, 1fr));
-    gap:10px;
-    margin-top:14px;
-  }
-  @media (max-width: 680px){
-    .pid-terms-grid{ grid-template-columns:minmax(0, 1fr); }
-  }
-  .pid-term-card{
-    background:var(--surface-tint);
-    border:1px solid var(--border-hairline);
-    border-radius:10px;
-    padding:12px 13px;
-    min-width:0;
-  }
-  .pid-term-letter{
-    display:inline-flex;
-    align-items:center;
-    justify-content:center;
-    width:24px;
-    height:24px;
-    border-radius:6px;
-    background:var(--rose-tint);
-    border:1px solid var(--rose-soft);
-    color:var(--rose-deep);
-    font-family:'Lora', serif;
-    font-weight:700;
-    font-size:.88rem;
-    margin-bottom:7px;
-  }
-  .pid-term-card h3{
-    margin:0 0 4px;
-    font-size:.85rem;
-    font-weight:600;
-    color:var(--text-main);
-  }
-  .pid-term-card p{
-    margin:0;
-    font-size:.76rem;
-    line-height:1.48;
-    color:var(--text-muted);
-  }
-
-  .param-list{
-    display:flex;
-    flex-direction:column;
-    gap:9px;
-  }
-  .param-row{
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:12px;
-    background:var(--surface-tint);
-    border:1px solid var(--border-hairline);
-    border-radius:10px;
-    padding:11px 13px;
-    min-width:0;
-  }
-  .param-row > div{
-    min-width:0;
-  }
-  .param-row .p-name{
-    font-size:.82rem;
-    font-weight:600;
-    color:var(--text-main);
-  }
-  .param-row .p-desc{
-    font-size:.74rem;
-    color:var(--text-muted);
-    margin-top:2px;
-    line-height:1.42;
-  }
-  .param-row .p-val{
-    font-size:.76rem;
-    font-weight:600;
-    color:var(--rose-ink);
-    background:var(--surface);
-    border:1px solid var(--rose-soft);
-    padding:4px 10px;
-    border-radius:6px;
-    white-space:nowrap;
-    flex-shrink:0;
-  }
-  @media (max-width: 480px){
-    .param-row{
-      flex-direction:column;
-      align-items:flex-start;
-      gap:8px;
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #f39c12, #a84a67);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      flex-shrink: 0;
+      box-shadow: 0 4px 10px rgba(168, 74, 103, 0.25);
     }
-  }
 
-  .hw-grid{
-    display:grid;
-    grid-template-columns:repeat(3, minmax(0, 1fr));
-    gap:11px;
-  }
-  @media (max-width: 780px){
-    .hw-grid{ grid-template-columns:minmax(0, 1fr); }
-  }
-  .hw-item{
-    background:var(--surface-tint);
-    border:1px solid var(--border-hairline);
-    border-radius:10px;
-    padding:12px 14px;
-    min-width:0;
-  }
-  .hw-item strong{
-    display:block;
-    font-size:.82rem;
-    font-weight:600;
-    color:var(--text-main);
-    margin-bottom:4px;
-  }
-  .hw-item span{
-    display:block;
-    font-size:.75rem;
-    line-height:1.48;
-    color:var(--text-muted);
-  }
-
-  /* =========================================================
-     DASHBOARD (CLEAN TELEMETRY & CONTROLS)
-     ========================================================= */
-  .kpi-grid{
-    display:grid;
-    grid-template-columns:repeat(4, minmax(0, 1fr));
-    gap:13px;
-    margin-bottom:14px;
-  }
-  @media (max-width: 960px){
-    .kpi-grid{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
-  }
-  @media (max-width: 520px){
-    .kpi-grid{ grid-template-columns:minmax(0, 1fr); }
-  }
-
-  .kpi-card{
-    background:var(--surface);
-    border:1px solid var(--border-hairline);
-    border-radius:14px;
-    padding:16px 17px;
-    box-shadow:var(--shadow-xs);
-    display:flex;
-    flex-direction:column;
-    justify-content:space-between;
-    gap:10px;
-    min-width:0;
-  }
-  .kpi-top{
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:6px;
-  }
-  .kpi-label{
-    font-size:.75rem;
-    font-weight:600;
-    color:var(--text-secondary);
-    display:inline-flex;
-    align-items:center;
-    gap:6px;
-  }
-  .kpi-label svg{
-    color:var(--rose-primary);
-    flex-shrink:0;
-  }
-  .kpi-badge{
-    font-size:.63rem;
-    font-weight:600;
-    letter-spacing:0.04em;
-    padding:2px 7px;
-    border-radius:5px;
-    background:var(--surface-tint);
-    color:var(--text-muted);
-    border:1px solid var(--border-hairline);
-    white-space:nowrap;
-  }
-  .kpi-main-val{
-    font-family:'Lora', Georgia, serif;
-    font-size:1.78rem;
-    font-weight:700;
-    color:var(--text-main);
-    line-height:1.12;
-  }
-  .kpi-sub-row{
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:8px;
-    font-size:.74rem;
-    font-weight:500;
-    color:var(--text-secondary);
-    background:var(--surface-tint);
-    border:1px solid var(--border-hairline);
-    padding:6px 10px;
-    border-radius:8px;
-  }
-  .kpi-desc{
-    font-size:.72rem;
-    line-height:1.42;
-    color:var(--text-muted);
-    margin:0;
-  }
-
-  .mini-track{
-    position:relative;
-    height:6px;
-    border-radius:999px;
-    background:var(--bg-subtle);
-    border:1px solid var(--border-hairline);
-    overflow:hidden;
-  }
-  .mini-fill{
-    height:100%;
-    width:0%;
-    border-radius:999px;
-    background:var(--rose-primary);
-    transition:width 0.4s ease;
-  }
-  .mini-marker-20{
-    position:absolute;
-    left:20%;
-    top:0;
-    bottom:0;
-    width:1.5px;
-    background:var(--amber-heat);
-  }
-
-  /* Actuator Row */
-  .actuator-strip{
-    display:grid;
-    grid-template-columns:repeat(3, minmax(0, 1fr));
-    gap:13px;
-    margin-bottom:14px;
-  }
-  @media (max-width: 780px){
-    .actuator-strip{ grid-template-columns:minmax(0, 1fr); }
-  }
-
-  .act-card{
-    background:var(--surface);
-    border:1px solid var(--border-hairline);
-    border-radius:13px;
-    padding:14px 15px;
-    box-shadow:var(--shadow-xs);
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:10px;
-    min-width:0;
-    transition:border-color 0.2s ease, background-color 0.2s ease;
-  }
-  .act-card.is-on{
-    border-color:var(--amber-border);
-    background:linear-gradient(to right, var(--surface), var(--amber-bg));
-  }
-  .act-card.is-fan-on{
-    border-color:var(--green-border);
-    background:linear-gradient(to right, var(--surface), var(--green-bg));
-  }
-  .act-left{
-    display:flex;
-    align-items:center;
-    gap:11px;
-    min-width:0;
-  }
-  .act-icon{
-    width:36px;
-    height:36px;
-    border-radius:9px;
-    background:var(--surface-tint);
-    border:1px solid var(--border-hairline);
-    color:var(--rose-primary);
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    flex-shrink:0;
-  }
-  .act-title{
-    font-size:.83rem;
-    font-weight:600;
-    color:var(--text-main);
-  }
-  .act-sub{
-    font-size:.7rem;
-    color:var(--text-muted);
-    margin-top:2px;
-    line-height:1.35;
-  }
-  .state-pill{
-    padding:4px 10px;
-    border-radius:6px;
-    font-size:.71rem;
-    font-weight:600;
-    letter-spacing:0.04em;
-    white-space:nowrap;
-    flex-shrink:0;
-  }
-  .state-pill.off{
-    background:var(--surface-tint);
-    border:1px solid var(--border-hairline);
-    color:var(--text-muted);
-  }
-  .state-pill.heat-on{
-    background:var(--amber-bg);
-    border:1px solid var(--amber-border);
-    color:var(--amber-heat);
-  }
-  .state-pill.fan-on{
-    background:var(--green-bg);
-    border:1px solid var(--green-border);
-    color:var(--green-ok);
-  }
-  .state-pill.danger{
-    background:var(--red-bg);
-    border:1px solid var(--red-border);
-    color:var(--red-danger);
-  }
-
-  /* Controls & Chart Grid */
-  .workspace-grid{
-    display:grid;
-    grid-template-columns:minmax(0, 1fr) minmax(0, 1.25fr);
-    gap:14px;
-  }
-  @media (max-width: 880px){
-    .workspace-grid{ grid-template-columns:minmax(0, 1fr); }
-  }
-
-  .controls-stack{
-    display:flex;
-    flex-direction:column;
-    gap:14px;
-    min-width:0;
-  }
-
-  .sp-row{
-    display:flex;
-    align-items:center;
-    gap:8px;
-    margin-bottom:10px;
-    flex-wrap:wrap;
-  }
-  .step-btn{
-    width:40px;
-    height:40px;
-    border-radius:9px;
-    border:1px solid var(--border-hairline);
-    background:var(--surface-tint);
-    color:var(--text-main);
-    font-size:1.15rem;
-    font-weight:600;
-    cursor:pointer;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    flex-shrink:0;
-    transition:all 0.15s ease;
-  }
-  .step-btn:hover{
-    border-color:var(--rose-primary);
-    color:var(--rose-primary);
-  }
-  .sp-row input{
-    width:88px;
-    height:40px;
-    border:1px solid var(--border-focus);
-    border-radius:9px;
-    background:var(--surface);
-    color:var(--text-main);
-    font-family:'Lora', serif;
-    font-size:1.25rem;
-    font-weight:700;
-    text-align:center;
-    padding:4px 6px;
-    outline:none;
-    transition:border-color 0.2s ease;
-  }
-  .sp-row input:focus{
-    border-color:var(--rose-primary);
-  }
-  .save-sp-btn{
-    flex:1;
-    min-width:120px;
-    height:40px;
-    padding:0 14px;
-    border:1px solid var(--rose-primary);
-    border-radius:9px;
-    background:var(--rose-primary);
-    color:#fff;
-    font-family:inherit;
-    font-size:.82rem;
-    font-weight:600;
-    cursor:pointer;
-    transition:background-color 0.15s ease;
-  }
-  .save-sp-btn:hover{
-    background:var(--rose-deep);
-    border-color:var(--rose-deep);
-  }
-  @media (max-width: 420px){
-    .sp-row input{ flex:1; }
-    .save-sp-btn{ flex:1 1 100%; }
-  }
-
-  .preset-group{
-    display:grid;
-    grid-template-columns:repeat(4, minmax(0, 1fr));
-    gap:7px;
-    margin-bottom:12px;
-  }
-  @media (max-width: 380px){
-    .preset-group{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
-  }
-  .chip-btn{
-    padding:7px 6px;
-    border-radius:8px;
-    border:1px solid var(--border-hairline);
-    background:var(--surface-tint);
-    color:var(--text-secondary);
-    font-family:inherit;
-    font-size:.73rem;
-    font-weight:500;
-    cursor:pointer;
-    text-align:center;
-    transition:all 0.15s ease;
-  }
-  .chip-btn:hover{
-    background:var(--rose-tint);
-    color:var(--rose-ink);
-    border-color:var(--rose-soft);
-  }
-
-  .fan-compact-top{
-    display:flex;
-    align-items:center;
-    gap:12px;
-    margin-bottom:12px;
-  }
-  .fan-rotor{
-    width:42px;
-    height:42px;
-    flex-shrink:0;
-    animation:spinFan linear infinite;
-    animation-duration:1.5s;
-  }
-  @keyframes spinFan{
-    from{ transform:rotate(0deg); }
-    to{ transform:rotate(360deg); }
-  }
-  .fan-stats-inline{
-    flex:1;
-    display:flex;
-    justify-content:space-around;
-    background:var(--surface-tint);
-    border:1px solid var(--border-hairline);
-    border-radius:10px;
-    padding:8px 10px;
-    min-width:0;
-  }
-  .fan-stat-cell{
-    text-align:center;
-  }
-  .fan-stat-cell span{
-    display:block;
-    font-size:.67rem;
-    font-weight:500;
-    color:var(--text-muted);
-  }
-  .fan-stat-cell strong{
-    font-family:'Lora', serif;
-    font-size:1.1rem;
-    color:var(--text-main);
-  }
-
-  input[type=range]{
-    -webkit-appearance:none;
-    appearance:none;
-    width:100%;
-    height:6px;
-    border-radius:999px;
-    background:linear-gradient(90deg, var(--rose-primary) var(--fill, 60%), var(--rose-tint) var(--fill, 60%));
-    outline:none;
-    cursor:pointer;
-    margin:4px 0 12px;
-  }
-  input[type=range]::-webkit-slider-thumb{
-    -webkit-appearance:none;
-    appearance:none;
-    width:20px;
-    height:20px;
-    border-radius:50%;
-    background:var(--surface);
-    border:2.5px solid var(--rose-primary);
-    box-shadow:0 1px 4px rgba(0, 0, 0, 0.16);
-    cursor:pointer;
-  }
-
-  .card-explain{
-    font-size:.74rem;
-    line-height:1.5;
-    color:var(--text-muted);
-    margin:0;
-    padding-top:10px;
-    border-top:1px solid var(--border-hairline);
-  }
-
-  .chart-card{
-    display:flex;
-    flex-direction:column;
-    justify-content:space-between;
-    min-width:0;
-  }
-  .chart-wrap{
-    position:relative;
-    width:100%;
-    height:235px;
-    background:var(--surface-tint);
-    border:1px solid var(--border-hairline);
-    border-radius:11px;
-    padding:14px 12px 14px 40px;
-    margin:4px 0 12px;
-  }
-  @media (max-width: 520px){
-    .chart-wrap{
-      height:200px;
-      padding:12px 10px 12px 36px;
+    .brand-title {
+      font-size: 0.98rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: var(--text-main);
     }
-  }
-  .chart-y-axis{
-    position:absolute;
-    left:6px;
-    top:12px;
-    bottom:12px;
-    width:28px;
-    display:flex;
-    flex-direction:column;
-    justify-content:space-between;
-    font-size:.64rem;
-    font-weight:500;
-    color:var(--text-muted);
-    text-align:right;
-    pointer-events:none;
-  }
-  .chart-svg{
-    width:100%;
-    height:100%;
-    overflow:visible;
-  }
-  .chart-legend{
-    display:flex;
-    flex-wrap:wrap;
-    gap:12px;
-    font-size:.72rem;
-    font-weight:500;
-    margin-bottom:10px;
-    color:var(--text-secondary);
-  }
-  .legend-item{
-    display:inline-flex;
-    align-items:center;
-    gap:6px;
-  }
-  .legend-dot{
-    width:8px;
-    height:8px;
-    border-radius:50%;
-    flex-shrink:0;
-  }
 
-  /* =========================================================
-     CATALOG (PROFIL KELOMPOK & MATA KULIAH)
-     ========================================================= */
-  .course-banner{
-    background:var(--surface);
-    border:1px solid var(--border-hairline);
-    border-radius:16px;
-    padding:22px 24px;
-    margin-bottom:18px;
-    box-shadow:var(--shadow-sm);
-    display:grid;
-    grid-template-columns:minmax(0, 1.4fr) minmax(0, 1fr);
-    gap:20px;
-    align-items:center;
-  }
-  @media (max-width: 780px){
-    .course-banner{
-      grid-template-columns:minmax(0, 1fr);
-      padding:18px 16px;
-      gap:16px;
+    .brand-sub {
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      text-transform: uppercase;
     }
-  }
-  .course-kicker{
-    font-size:.67rem;
-    font-weight:600;
-    text-transform:uppercase;
-    letter-spacing:0.08em;
-    color:var(--rose-primary);
-    margin-bottom:6px;
-    display:block;
-  }
-  .course-banner h2{
-    margin:0 0 8px;
-    font-size:1.38rem;
-    font-weight:700;
-    color:var(--text-main);
-    line-height:1.28;
-  }
-  .course-banner p{
-    margin:0;
-    font-size:.84rem;
-    line-height:1.6;
-    color:var(--text-secondary);
-  }
-  .course-meta-box{
-    background:var(--surface-tint);
-    border:1px solid var(--border-hairline);
-    border-left:3px solid var(--rose-primary);
-    border-radius:12px;
-    padding:14px 16px;
-    display:flex;
-    flex-direction:column;
-    gap:10px;
-  }
-  .course-meta-row{
-    display:flex;
-    flex-direction:column;
-    gap:2px;
-  }
-  .course-meta-label{
-    font-size:.66rem;
-    font-weight:600;
-    text-transform:uppercase;
-    letter-spacing:0.06em;
-    color:var(--text-muted);
-  }
-  .course-meta-value{
-    font-size:.88rem;
-    font-weight:600;
-    color:var(--text-main);
-  }
-  .course-meta-value.highlight{
-    font-family:'Lora', Georgia, serif;
-    font-size:1.0rem;
-    color:var(--rose-deep);
-  }
 
-  .catalog-grid{
-    display:grid;
-    grid-template-columns:repeat(3, minmax(0, 1fr));
-    gap:16px;
-    width:100%;
-  }
-  @media (max-width: 860px){
-    .catalog-grid{
-      grid-template-columns:repeat(2, minmax(0, 1fr));
+    .nav-section-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      padding: 20px 10px 8px;
     }
-  }
-  @media (max-width: 560px){
-    .catalog-grid{
-      grid-template-columns:minmax(0, 1fr);
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
-  }
 
-  .member-card{
-    background:var(--surface);
-    border:1px solid var(--border-hairline);
-    border-radius:15px;
-    overflow:hidden;
-    box-shadow:var(--shadow-xs);
-    display:flex;
-    flex-direction:column;
-    transition:transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
-    min-width:0;
-  }
-  .member-card:hover{
-    transform:translateY(-3px);
-    border-color:var(--border-focus);
-    box-shadow:var(--shadow-sm);
-  }
-
-  /* =========================================================
-     FOTO ANGGOTA + ANIMASI BORDER BERGERAK (BERPUTAR)
-     ========================================================= */
-  .member-photo-frame{
-    position:relative;
-    width:100%;
-    aspect-ratio:4 / 5;
-    background:var(--surface-tint);
-    overflow:hidden;
-    border-bottom:none;
-    padding:3px;
-  }
-  .member-photo-frame::before{
-    content:"";
-    position:absolute;
-    inset:0;
-    padding:3px;
-    border-radius:inherit;
-    background:conic-gradient(
-      from var(--border-angle, 0deg),
-      var(--rose-primary),
-      var(--amber-heat),
-      var(--rose-soft),
-      var(--rose-deep),
-      var(--rose-primary)
-    );
-    -webkit-mask:
-      linear-gradient(#fff 0 0) content-box,
-      linear-gradient(#fff 0 0);
-    -webkit-mask-composite:xor;
-    mask-composite:exclude;
-    animation:borderRotate 4s linear infinite;
-    z-index:2;
-    pointer-events:none;
-  }
-  @property --border-angle{
-    syntax:'<angle>';
-    initial-value:0deg;
-    inherits:false;
-  }
-  @keyframes borderRotate{
-    to{ --border-angle:360deg; }
-  }
-  .member-photo-frame img{
-    position:relative;
-    z-index:1;
-    width:100%;
-    height:100%;
-    object-fit:cover;
-    object-position:center 15%;
-    display:block;
-    border-radius:inherit;
-    transition:transform 0.35s ease;
-  }
-  .member-card:hover .member-photo-frame img{
-    transform:scale(1.03);
-  }
-  .member-badge-float{
-    position:absolute;
-    top:12px;
-    left:12px;
-    padding:4px 10px;
-    border-radius:7px;
-    background:rgba(255, 255, 255, 0.9);
-    backdrop-filter:blur(4px);
-    border:1px solid var(--border-hairline);
-    font-size:.68rem;
-    font-weight:700;
-    letter-spacing:0.05em;
-    text-transform:uppercase;
-    color:var(--rose-deep);
-    z-index:3;
-  }
-  :root[data-theme="dark"] .member-badge-float{
-    background:rgba(33, 24, 27, 0.88);
-    color:var(--rose-ink);
-  }
-
-  .member-body{
-    padding:16px 18px 18px;
-    display:flex;
-    flex-direction:column;
-    gap:8px;
-    flex:1;
-    justify-content:space-between;
-  }
-  .member-name{
-    margin:0;
-    font-family:'Lora', Georgia, serif;
-    font-size:1.05rem;
-    font-weight:700;
-    color:var(--text-main);
-    line-height:1.3;
-  }
-  .member-details{
-    display:flex;
-    flex-direction:column;
-    gap:6px;
-    padding-top:10px;
-    border-top:1px solid var(--border-hairline);
-  }
-  .member-detail-row{
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:8px;
-    font-size:.76rem;
-    color:var(--text-secondary);
-  }
-  .member-detail-row span:first-child{
-    color:var(--text-muted);
-    font-weight:500;
-  }
-  .nim-pill{
-    font-weight:600;
-    color:var(--rose-ink);
-    background:var(--rose-tint);
-    border:1px solid var(--rose-soft);
-    padding:2px 9px;
-    border-radius:6px;
-  }
-
-  /* ---------- Toast & Footer ---------- */
-  .toast-container{
-    position:fixed;
-    bottom:18px;
-    right:18px;
-    display:flex;
-    flex-direction:column;
-    gap:8px;
-    z-index:500;
-    pointer-events:none;
-  }
-  @media (max-width: 520px){
-    .toast-container{
-      left:14px;
-      right:14px;
-      bottom:14px;
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.2s ease;
     }
-  }
-  .toast{
-    background:var(--surface);
-    color:var(--text-main);
-    border:1px solid var(--border-focus);
-    padding:9px 14px;
-    border-radius:10px;
-    font-size:.77rem;
-    font-weight:500;
-    box-shadow:var(--shadow-sm);
-    opacity:0;
-    transform:translateY(10px);
-    transition:all 0.25s ease;
-  }
-  .toast.show{ opacity:1; transform:translateY(0); }
-  .toast.success{ background:var(--green-bg); color:var(--green-ok); border-color:var(--green-border); }
-  .toast.error{ background:var(--red-bg); color:var(--red-danger); border-color:var(--red-border); }
-  .toast.info{ background:var(--rose-tint); color:var(--rose-ink); border-color:var(--rose-soft); }
 
-  footer{
-    text-align:center;
-    margin-top:26px;
-    padding-top:16px;
-    border-top:1px solid var(--border-hairline);
-    font-size:.72rem;
-    line-height:1.5;
-    color:var(--text-muted);
-  }
-</style>
+    .nav-btn:hover {
+      background: var(--bg-subtle);
+      color: var(--text-main);
+    }
+
+    .nav-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+
+    .nav-btn svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    .nav-text-title {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .nav-text-sub {
+      display: block;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .nav-btn.active .nav-text-sub {
+      color: var(--accent);
+      opacity: 0.85;
+    }
+
+    .sidebar-status {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .sidebar-status-title {
+      font-size: 0.67rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      padding: 4px 0;
+    }
+
+    .status-row-label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      display: inline-block;
+    }
+
+    .dot.online { background: var(--green-dot); box-shadow: 0 0 0 3px var(--green-bg); }
+    .dot.offline { background: var(--red-dot); box-shadow: 0 0 0 3px var(--red-bg); }
+
+    .status-row-val {
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    /* MAIN CONTENT */
+    .main-wrapper {
+      flex: 1;
+      margin-left: 248px;
+      padding: 24px 32px 48px;
+      max-width: 1440px;
+    }
+
+    /* TOPBAR */
+    .topbar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    .page-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .page-title {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .title-badge {
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+    }
+
+    .page-subtitle {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .pill-status.ok {
+      background: var(--green-bg);
+      border-color: transparent;
+      color: var(--green-text);
+    }
+
+    .pill-status.err {
+      background: var(--red-bg);
+      border-color: transparent;
+      color: var(--red-text);
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      font-family: inherit;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: all 0.2s ease;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      padding: 8px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    /* VIEWS */
+    .view-section {
+      display: none;
+      animation: fadeIn 0.22s ease;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* CARDS */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .card-title-group svg {
+      width: 17px;
+      height: 17px;
+      color: var(--accent);
+    }
+
+    .chip {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-color);
+    }
+
+    /* FAULT ALERT BANNER */
+    .fault-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: var(--red-bg);
+      border: 1px solid rgba(231, 76, 60, 0.35);
+      color: var(--red-text);
+      padding: 16px 20px;
+      border-radius: var(--radius-md);
+      margin-bottom: 20px;
+    }
+
+    .fault-banner.visible {
+      display: flex;
+    }
+
+    .fault-banner strong {
+      display: block;
+      font-size: 0.92rem;
+      font-weight: 800;
+    }
+
+    .fault-banner span {
+      font-size: 0.8rem;
+    }
+
+    /* BERANDA HERO */
+    .hero-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 28px;
+      padding: 28px 32px;
+      margin-bottom: 20px;
+      background: linear-gradient(135deg, var(--bg-surface) 60%, var(--accent-soft) 100%);
+    }
+
+    .hero-eyebrow {
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .hero-title {
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+      line-height: 1.25;
+    }
+
+    .hero-desc {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      max-width: 680px;
+      margin-bottom: 20px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 20px;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    .hero-badge-box {
+      text-align: center;
+      padding: 18px 22px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      flex-shrink: 0;
+      min-width: 195px;
+    }
+
+    .hero-emblem {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 10px;
+      border-radius: 14px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hero-std-label {
+      font-size: 0.66rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .hero-std-val {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-top: 3px;
+    }
+
+    /* TWO COLUMN GRID */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+    }
+
+    .formula-box {
+      background: var(--bg-formula);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      margin-top: 12px;
+    }
+
+    .formula-label {
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .formula-math {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--accent);
+      text-align: center;
+      padding: 6px 0;
+    }
+
+    .formula-note {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      text-align: center;
+    }
+
+    .const-list {
+      margin-top: 16px;
+      padding-left: 18px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .const-list strong {
+      color: var(--text-main);
+    }
+
+    .param-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 14px;
+      background: var(--bg-formula);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      margin-top: 12px;
+    }
+
+    .param-item h4 {
+      font-size: 0.84rem;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .param-item p {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .param-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 7px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    /* DASHBOARD KPI GRID */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .kpi-value {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin: 6px 0 12px;
+      line-height: 1.1;
+    }
+
+    .kpi-value .unit {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .kpi-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      padding: 8px 0;
+      border-top: 1px solid var(--border-color);
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 10px;
+    }
+
+    .kpi-meta strong {
+      color: var(--text-main);
+    }
+
+    .kpi-desc {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .safety-badge {
+      display: inline-block;
+      font-size: 0.85rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      padding: 7px 14px;
+      border-radius: 8px;
+      background: var(--green-bg);
+      color: var(--green-text);
+      margin: 8px 0 14px;
+    }
+
+    .safety-badge.fault {
+      background: var(--red-bg);
+      color: var(--red-text);
+    }
+
+    /* ACTUATOR STRIP */
+    .actuator-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .actuator-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 18px;
+    }
+
+    .actuator-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .actuator-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .actuator-name {
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .actuator-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .state-pill {
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 5px 12px;
+      border-radius: 8px;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-color);
+      white-space: nowrap;
+    }
+
+    .state-pill.on {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent-border);
+    }
+
+    /* CONTROLS & CHART GRID */
+    .control-chart-grid {
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .stepper-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 14px 0 12px;
+    }
+
+    .step-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      font-size: 1.15rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .step-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .setpoint-input {
+      width: 96px;
+      height: 40px;
+      text-align: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.05rem;
+      font-weight: 700;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-main);
+    }
+
+    .preset-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .preset-btn {
+      padding: 7px 6px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-color);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn:hover,
+    .preset-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+
+    /* CHART */
+    .chart-legend {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 0.73rem;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+    }
+
+    .legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 5px;
+    }
+
+    .chart-container {
+      width: 100%;
+      height: 190px;
+      position: relative;
+    }
+
+    .chart-container svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    /* EXHAUST CONTROL */
+    .exhaust-box {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 24px;
+      align-items: center;
+      margin-top: 10px;
+    }
+
+    .fan-visual {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .fan-spin {
+      animation: spinFan 2s linear infinite;
+    }
+
+    @keyframes spinFan {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .exhaust-metrics {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .exhaust-stat {
+      text-align: center;
+    }
+
+    .exhaust-stat-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .exhaust-stat-val {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .slider-controls {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      min-width: 180px;
+      accent-color: var(--accent);
+      height: 6px;
+      cursor: pointer;
+    }
+
+    /* CATALOG */
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px;
+    }
+
+    .member-card {
+      padding: 20px;
+      border-radius: var(--radius-md);
+      background: var(--bg-formula);
+      border: 1px solid var(--border-color);
+    }
+
+    .member-role {
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .member-name {
+      font-size: 0.96rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .member-id {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    /* TOAST */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: var(--text-main);
+      color: var(--bg-surface);
+      padding: 11px 18px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: all 0.25s ease;
+      z-index: 99;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 1140px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .actuator-grid { grid-template-columns: 1fr; }
+      .grid-2, .control-chart-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 820px) {
+      .sidebar {
+        transform: translateX(-100%);
+      }
+      .sidebar.open {
+        transform: translateX(0);
+      }
+      .main-wrapper {
+        margin-left: 0;
+        padding: 18px 16px 40px;
+      }
+      .mobile-menu-btn {
+        display: inline-flex;
+      }
+      .hero-card {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
 </head>
 <body>
 
-<!-- Definisi Global SVG Logo Rekayasa Elektro -->
-<svg width="0" height="0" style="position:absolute; pointer-events:none;" aria-hidden="true">
-  <defs>
-    <linearGradient id="reBoltGrad" x1="55%" y1="0%" x2="25%" y2="100%">
-      <stop offset="0%" stop-color="#f27d16"/>
-      <stop offset="58%" stop-color="#ff9914"/>
-      <stop offset="100%" stop-color="#fff01a"/>
-    </linearGradient>
-
-    <linearGradient id="reFlameGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#e85314"/>
-      <stop offset="55%" stop-color="#f6851e"/>
-      <stop offset="100%" stop-color="#ffa928"/>
-    </linearGradient>
-
-    <mask id="reGearMask">
-      <rect x="0" y="0" width="245" height="265" fill="white"/>
-      <circle cx="112" cy="132" r="35" fill="black"/>
-    </mask>
-
-    <path id="reTextArc" d="M 82 175 A 53 53 0 1 1 114 79"/>
-  </defs>
-</svg>
-
-<div class="toast-container" id="toastContainer"></div>
-<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
-
-<div class="app-shell">
-
-  <!-- =========================================================
-       SIDEBAR NAVIGASI
-       ========================================================= -->
+  <!-- SIDEBAR -->
   <aside class="sidebar" id="sidebar">
     <div>
-      <div class="sidebar-brand">
-        <div class="mascot-btn" id="mascotBtn" title="Rekayasa Elektro">
-          <svg id="sidebarLogoSvg" class="re-logo-svg re-logo-float" width="32" height="34" viewBox="0 0 245 265" xmlns="http://www.w3.org/2000/svg">
-            <g class="re-logo-gear" mask="url(#reGearMask)">
-              <path d="M 104 52 A 76 76 0 1 0 92 206 L 116 138 L 80 138 Z" fill="#5e7491"/>
-              <polygon points="92,62 79,40 99,33 108,56" fill="#5e7491"/>
-              <polygon points="56,88 35,74 47,57 68,72" fill="#5e7491"/>
-              <polygon points="39,124 14,122 16,101 41,105" fill="#5e7491"/>
-              <polygon points="42,162 19,173 11,153 35,143" fill="#5e7491"/>
-              <polygon points="65,193 52,215 35,202 50,181" fill="#5e7491"/>
-              <text fill="#ffffff" font-family="'Inter', Arial, sans-serif" font-size="13.2" font-weight="800" letter-spacing="0.7">
-                <textPath href="#reTextArc" startOffset="3%">REKAYASA ELEKTRO</textPath>
-              </text>
-            </g>
-            <g class="re-logo-flames">
-              <path d="M 127 102 C 134 55, 162 16, 208 6 C 182 32, 164 62, 150 96 Z" fill="url(#reFlameGrad)"/>
-              <path d="M 136 107 C 156 68, 188 45, 236 45 C 204 62, 176 82, 155 108 Z" fill="url(#reFlameGrad)"/>
-              <path d="M 142 114 C 166 94, 196 88, 228 96 C 198 105, 172 114, 144 121 Z" fill="url(#reFlameGrad)"/>
-            </g>
-            <path class="re-logo-bolt" d="M 98 50 L 79 138 L 118 138 L 64 258 L 160 110 L 123 110 L 168 50 Z" fill="url(#reBoltGrad)"/>
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>
           </svg>
         </div>
         <div>
-          <div class="sidebar-brand-title">Inkubator PID</div>
-          <div class="sidebar-brand-sub">Rekayasa Elektro</div>
+          <div class="brand-title">Inkubator Histeresis</div>
+          <div class="brand-sub">Rekayasa Elektro</div>
         </div>
       </div>
 
       <div class="nav-section-label">Navigasi</div>
-      <nav class="sidebar-nav">
-        <button type="button" class="nav-item active" id="navBeranda" data-view="beranda">
-          <span class="nav-icon">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
-          </span>
-          <span class="nav-item-text">
-            <span>Beranda</span>
-            <span class="nav-item-sub">Teori & Formulasi PID</span>
-          </span>
+      <nav class="nav-list">
+        <button class="nav-btn active" data-tab="beranda" onclick="switchTab('beranda')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+          </svg>
+          <div>
+            <span class="nav-text-title">Beranda</span>
+            <span class="nav-text-sub">Teori & Logika Histeresis</span>
+          </div>
         </button>
 
-        <button type="button" class="nav-item" id="navDashboard" data-view="dashboard">
-          <span class="nav-icon">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-          </span>
-          <span class="nav-item-text">
-            <span>Dashboard</span>
-            <span class="nav-item-sub">Telemetri & Kendali</span>
-          </span>
+        <button class="nav-btn" data-tab="dashboard" onclick="switchTab('dashboard')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg>
+          <div>
+            <span class="nav-text-title">Dashboard</span>
+            <span class="nav-text-sub">Telemetri & Kendali</span>
+          </div>
         </button>
 
-        <button type="button" class="nav-item" id="navCatalog" data-view="catalog">
-          <span class="nav-icon">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          </span>
-          <span class="nav-item-text">
-            <span>Catalog</span>
-            <span class="nav-item-sub">Anggota & Dosen Pengampu</span>
-          </span>
+        <button class="nav-btn" data-tab="catalog" onclick="switchTab('catalog')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+          <div>
+            <span class="nav-text-title">Catalog</span>
+            <span class="nav-text-sub">Anggota & Dosen Pengampu</span>
+          </div>
         </button>
       </nav>
     </div>
 
-    <div class="sidebar-footer">
-      <div class="sb-status-title">Status Perangkat</div>
-      <div class="sb-status-row">
-        <span class="sb-badge"><span class="dot" id="sbDotFb"></span> Firebase</span>
-        <span id="sbTextFb" style="color:var(--text-muted);">Cek...</span>
+    <div class="sidebar-status">
+      <div class="sidebar-status-title">Status Perangkat</div>
+      <div class="status-row">
+        <span class="status-row-label"><span class="dot" id="sideFbDot"></span> Firebase</span>
+        <span class="status-row-val" id="sideFbText">Menghubungkan</span>
       </div>
-      <div class="sb-status-row">
-        <span class="sb-badge"><span class="dot" id="sbDotEsp"></span> ESP32</span>
-        <span id="sbTextEsp" style="color:var(--text-muted);">Cek...</span>
+      <div class="status-row">
+        <span class="status-row-label"><span class="dot" id="sideEspDot"></span> ESP32</span>
+        <span class="status-row-val" id="sideEspText">Offline</span>
       </div>
-      <div class="sb-status-row" style="border-top:1px solid var(--border-hairline); padding-top:7px; margin-top:1px;">
-        <span style="color:var(--text-muted);">MAX6675</span>
-        <span id="sbQuickTemp" class="num-tabular" style="color:var(--rose-deep); font-weight:600;">--.- °C</span>
+      <div class="status-row">
+        <span class="status-row-label">MAX6675</span>
+        <span class="status-row-val" id="sideThermoText">--.- °C</span>
       </div>
     </div>
   </aside>
 
-  <!-- =========================================================
-       MAIN CONTENT AREA
-       ========================================================= -->
-  <main class="main-area">
-    <div class="content-inner">
-
-      <!-- TOP HEADER BAR -->
-      <header class="topbar">
-        <div class="topbar-left">
-          <button type="button" class="menu-toggle" id="btnMenuToggle" title="Buka Menu">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-          </button>
-          <div class="page-heading">
-            <h1 id="topTitle">Beranda Sistem Inkubator <span class="pid-tag">PID Closed-Loop</span></h1>
-            <p id="topSubtitle">Formulasi Kendali PID & Parameter Mikroklimat Penetasan Telur</p>
-          </div>
+  <!-- MAIN CONTENT -->
+  <main class="main-wrapper">
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <div>
+        <div class="page-title-wrap">
+          <button class="mobile-menu-btn" onclick="toggleSidebar()" aria-label="Menu">☰</button>
+          <h1 class="page-title" id="headerTitle">Beranda Sistem Inkubator</h1>
+          <span class="title-badge" id="headerBadge">ON/OFF Closed-Loop</span>
         </div>
-
-        <div class="nav-right">
-          <div class="status-pill" id="pillFirebase">
-            <span class="dot"></span>
-            <span id="txtFirebase">Firebase: Cek...</span>
-          </div>
-          <div class="status-pill" id="pillEsp32">
-            <span class="dot"></span>
-            <span id="txtEsp32">ESP32: Cek...</span>
-          </div>
-          <button class="icon-btn" id="btnSound" type="button">Suara: Aktif</button>
-          <button class="icon-btn" id="btnTheme" type="button">Mode Gelap</button>
-        </div>
-
-        <!-- Tab Cepat Mobile -->
-        <div class="mobile-tabs">
-          <button type="button" class="mobile-tab-btn active" id="mobBeranda" data-view="beranda">Beranda</button>
-          <button type="button" class="mobile-tab-btn" id="mobDashboard" data-view="dashboard">Dashboard</button>
-          <button type="button" class="mobile-tab-btn" id="mobCatalog" data-view="catalog">Catalog</button>
-        </div>
-      </header>
-
-      <!-- BANNER FAULT / OVERHEAT -->
-      <div class="fault-banner" id="faultBanner">
-        <div>
-          <strong>Peringatan Overheat / Fault Terdeteksi —</strong>
-          <span>Heater CH1 dan Kipas 12V dimatikan otomatis. Exhaust Fan 5V diatur ke 100% untuk pendinginan darurat.</span>
-        </div>
-        <span class="chip" style="background:var(--surface); color:var(--red-danger); border-color:var(--red-border);">FAULT LATCHED</span>
+        <p class="page-subtitle" id="headerSubtitle">Logika Kendali Histeresis & Parameter Mikroklimat Penetasan Telur</p>
       </div>
 
-      <!-- =========================================================
-           VIEW 1: BERANDA (MONOGRAF AKADEMIK & FORMULASI PID)
-           ========================================================= -->
-      <div class="view-section active" id="viewBeranda">
+      <div class="topbar-controls">
+        <div class="pill-status" id="topFbPill">
+          <span class="dot" id="topFbDot"></span>
+          <span id="topFbText">Firebase: Menghubungkan</span>
+        </div>
+        <div class="pill-status" id="topEspPill">
+          <span class="dot" id="topEspDot"></span>
+          <span id="topEspText">ESP32: Offline</span>
+        </div>
+        <button class="pill-btn" id="soundToggleBtn" onclick="toggleSound()">Suara: Aktif</button>
+        <button class="pill-btn" id="themeToggleBtn" onclick="toggleTheme()">Mode Gelap</button>
+      </div>
+    </header>
 
-        <section class="home-hero">
+    <!-- FAULT BANNER (MUNCUL SAAT ALARM = TRUE DI FIREBASE) -->
+    <div class="fault-banner" id="faultBanner">
+      <div>
+        <strong id="faultBannerTitle">⚠ SISTEM FAULT TERKUNCI (LATCHED)</strong>
+        <span id="faultBannerDesc">Heater dimatikan paksa dan Exhaust Fan dipacu 100% untuk pendinginan darurat. Reset ESP32 setelah masalah teratasi.</span>
+      </div>
+      <span class="chip" style="background: var(--red-text); color: #fff; border: none;">FAILSAFE 100%</span>
+    </div>
+
+    <!-- ==================== VIEW 1: BERANDA ==================== -->
+    <section class="view-section active" id="view-beranda">
+      <div class="card hero-card">
+        <div>
+          <div class="hero-eyebrow">Laboratorium Kendali & Instrumentasi • Rekayasa Elektro</div>
+          <h2 class="hero-title">Kendali Suhu Inkubator Telur Berbasis ON/OFF Histeresis</h2>
+          <p class="hero-desc">
+            Sistem ini mengintegrasikan mikrokontroler <strong>ESP32 (Core 3.x)</strong> dengan kendali tertutup (<em>Closed-Loop</em>) <strong>ON/OFF Histeresis tanpa PID</strong> untuk menjaga kestabilan termal ruang penetasan. Menggunakan umpan balik sensor termokopel <strong>MAX6675</strong> setiap 2 detik, pemantauan kelembapan ruang <strong>DHT11</strong>, proteksi jeda relay mekanis <strong>5 detik</strong>, serta kendali kecepatan <strong>Exhaust Fan PWM (L298N)</strong> berbasis web dengan pengaman darurat otomatis <strong>100%</strong>.
+          </p>
+          <button class="btn-primary" onclick="switchTab('dashboard')">
+            Buka Dashboard Telemetri →
+          </button>
+        </div>
+
+        <div class="hero-badge-box">
+          <div class="hero-emblem">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+            </svg>
+          </div>
+          <div class="hero-std-label">Standar Inkubasi</div>
+          <div class="hero-std-val">37.5°C • 55%–65% RH</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- KIRI: LOGIKA KENDALI HISTERESIS -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+              </svg>
+              <span>Logika Kendali ON/OFF Histeresis</span>
+            </div>
+            <span class="chip">Closed-Loop</span>
+          </div>
+
+          <p style="font-size: 0.82rem; color: var(--text-secondary);">
+            ESP32 membaca suhu titik panas utama dari sensor <strong>MAX6675</strong> setiap siklus <strong>Δt = 2 detik</strong> dan membandingkannya terhadap nilai <em>Setpoint</em> ($T_{\text{set}}$) dengan pita histeresis <strong>0.5°C</strong>:
+          </p>
+
+          <div class="formula-box">
+            <div class="formula-label">1. Kondisi Heater & Kipas Sirkulasi Menyala (ON)</div>
+            <div class="formula-math">T_MAX6675 < (T_setpoint − 0.5°C)</div>
+            <div class="formula-note">Contoh: pada setpoint 37.5°C, heater aktif saat suhu turun di bawah 37.0°C.</div>
+          </div>
+
+          <div class="formula-box">
+            <div class="formula-label">2. Kondisi Heater & Kipas Sirkulasi Mati (OFF)</div>
+            <div class="formula-math">T_MAX6675 ≥ T_setpoint</div>
+            <div class="formula-note">Contoh: heater langsung diputus begitu suhu mencapai atau melewati 37.5°C.</div>
+          </div>
+
+          <div class="formula-box">
+            <div class="formula-label">3. Zona Pita Histeresis (Deadband 0.5°C)</div>
+            <div class="formula-math">(T_setpoint − 0.5°C) ≤ T_MAX6675 < T_setpoint</div>
+            <div class="formula-note">Status relay dipertahankan (tidak berubah) untuk mencegah relay bergetar (<em>chattering</em>).</div>
+          </div>
+
+          <ul class="const-list">
+            <li><strong>Proteksi Relay Mekanis:</strong> Jeda minimum perpindahan status relay Active-LOW adalah <strong>5 detik</strong> (<code>MIN_RELAY_STATE_MS = 5000</code>).</li>
+            <li><strong>Proteksi Over Temperature:</strong> Aktif otomatis jika suhu terbaca <strong>≥ Setpoint + 3.0°C</strong> sebanyak <strong>2× berturut-turut</strong>.</li>
+            <li><strong>Validasi Sensor MAX6675:</strong> Rentang valid <strong>5.0°C – 100.0°C</strong>. Gagal baca <strong>3× berturut-turut</strong> mengunci mode <em>Fault Latched</em> (Heater OFF, Exhaust 100%).</li>
+          </ul>
+        </div>
+
+        <!-- KANAN: PARAMETER MIKROKLIMAT & HARDWARE -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M12 7v5l3 3"/>
+              </svg>
+              <span>Parameter Mikroklimat & Aktuator</span>
+            </div>
+            <span class="chip">Fisiologi Penetasan</span>
+          </div>
+
+          <p style="font-size: 0.82rem; color: var(--text-secondary);">
+            Inkubator menggantikan fungsi pengeraman alami selama siklus <strong>21 hari (telur ayam)</strong> dengan pengaturan suhu dan aliran udara terkendali:
+          </p>
+
+          <div class="param-item">
+            <div>
+              <h4>Suhu Inkubasi Optimal</h4>
+              <p>Menjaga laju metabolisme dan pembelahan sel embrio tetap stabil.</p>
+            </div>
+            <span class="param-pill">37.5°C – 37.8°C</span>
+          </div>
+
+          <div class="param-item">
+            <div>
+              <h4>Kelembapan Hari 1–18</h4>
+              <p>Mencegah penguapan cairan albumen telur secara berlebihan.</p>
+            </div>
+            <span class="param-pill">55% – 60% RH</span>
+          </div>
+
+          <div class="param-item">
+            <div>
+              <h4>Kelembapan Hari 19–21</h4>
+              <p>Melunakkan membran cangkang menjelang fase menetas (<em>hatching</em>).</p>
+            </div>
+            <span class="param-pill">65% – 70% RH</span>
+          </div>
+
+          <div class="param-item">
+            <div>
+              <h4>Exhaust Fan 5V (PWM L298N)</h4>
+              <p>Sirkulasi udara dari slider web (dikunci min. 30%, <em>kick-start</em> 1,5 dtk, darurat 100%).</p>
+            </div>
+            <span class="param-pill">30% – 100%</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: DASHBOARD ==================== -->
+    <section class="view-section" id="view-dashboard">
+      <!-- BARIS 1: 4 KPI UTAMA -->
+      <div class="kpi-grid">
+        <!-- KPI 1: SUHU MAX6675 -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>
+              </svg>
+              <span>Suhu Utama</span>
+            </div>
+            <span class="chip">MAX6675</span>
+          </div>
+          <div class="kpi-value" id="kpiThermoVal">--.- <span class="unit">°C</span></div>
+          <div class="kpi-meta">
+            <span>Target: <strong id="kpiTargetText">37.5°C</strong></span>
+            <span>Heater ON: <strong id="kpiOnThreshText"><37.0°C</strong></span>
+          </div>
+          <p class="kpi-desc">Suhu titik panas utama yang menjadi umpan balik langsung kendali ON/OFF histeresis.</p>
+        </div>
+
+        <!-- KPI 2: KONDISI RUANG DHT11 -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+              </svg>
+              <span>Kondisi Ruang</span>
+            </div>
+            <span class="chip">DHT11</span>
+          </div>
+          <div class="kpi-value" id="kpiDhtVal">--.-<span class="unit">°C</span> / --<span class="unit">%</span></div>
+          <div class="kpi-meta">
+            <span>Kelembapan</span>
+            <strong>Ideal 55–65%</strong>
+          </div>
+          <p class="kpi-desc">Pemantauan suhu udara ruang dan kelembapan relatif (RH) inkubator (kadaluwarsa > 30 dtk).</p>
+        </div>
+
+        <!-- KPI 3: STATUS KENDALI HEATER (PENGGANTI DAYA OUTPUT PID) -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+              </svg>
+              <span>Kendali Heater</span>
+            </div>
+            <span class="chip">Histeresis 0.5°C</span>
+          </div>
+          <div class="kpi-value" id="kpiHeaterOutVal">0% <span class="unit">(OFF)</span></div>
+          <div class="kpi-meta">
+            <span>ON: <strong id="kpiHistOnText"><37.0°C</strong></span>
+            <span>OFF: <strong id="kpiHistOffText">≥37.5°C</strong></span>
+          </div>
+          <p class="kpi-desc">Keluaran kendali tertutup ON/OFF (100% = ON, 0% = OFF) dengan pita histeresis 0.5°C & jeda relay 5 dtk.</p>
+        </div>
+
+        <!-- KPI 4: KEAMANAN SISTEM -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              </svg>
+              <span>Keamanan Sistem</span>
+            </div>
+            <span class="chip">Failsafe</span>
+          </div>
           <div>
-            <span class="hero-kicker">Laboratorium Kendali & Instrumentasi • Rekayasa Elektro</span>
-            <h2>Kendali Suhu Inkubator Telur Berbasis PID Closed-Loop</h2>
-            <p>
-              Sistem ini mengintegrasikan mikrokontroler <b>ESP32</b> dengan algoritma kendali <b>PID Closed-Loop</b> untuk menjaga kestabilan termal ruang penetasan secara presisi. Melalui umpan balik sensor termokopel <b>MAX6675</b> dan pemantauan kelembapan <b>DHT11</b>, daya pemanas diatur secara proporsional guna mencegah lonjakan suhu (<i>overshoot</i>).
-            </p>
-            <button type="button" class="cta-btn" id="btnGoDashboard">
-              <span>Buka Dashboard Telemetri</span>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            <span class="safety-badge" id="kpiSafetyBadge">AMAN</span>
+          </div>
+          <div class="kpi-meta">
+            <span>Batas Overheat</span>
+            <strong id="kpiOverheatText">40.5°C</strong>
+          </div>
+          <p class="kpi-desc">Proteksi lokal ESP32 (<em>fault latched</em>) memutus pemanas & memacu exhaust 100% saat darurat.</p>
+        </div>
+      </div>
+
+      <!-- BARIS 2: 3 STATUS AKTUATOR -->
+      <div class="actuator-grid">
+        <div class="card actuator-card">
+          <div class="actuator-left">
+            <div class="actuator-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2c.5 3.5-2 5.5-2 8.5a4 4 0 0 0 8 0c0-2.5-1.5-4.5-2-6.5-.5 1.5-1.5 2-2.5 2C13 4.5 13 3 12 2z"/>
+              </svg>
+            </div>
+            <div>
+              <div class="actuator-name">Heater Pemanas (CH1)</div>
+              <div class="actuator-sub">Elemen pemanas utama • Jeda relay min. 5 dtk</div>
+            </div>
+          </div>
+          <span class="state-pill" id="actHeaterPill">OFF</span>
+        </div>
+
+        <div class="card actuator-card">
+          <div class="actuator-left">
+            <div class="actuator-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/>
+              </svg>
+            </div>
+            <div>
+              <div class="actuator-name">Kipas Sirkulasi 12V (CH2)</div>
+              <div class="actuator-sub">Kipas Intex 12V • Otomatis ikuti status Heater</div>
+            </div>
+          </div>
+          <span class="state-pill" id="actFan12Pill">OFF</span>
+        </div>
+
+        <div class="card actuator-card">
+          <div class="actuator-left">
+            <div class="actuator-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M12 2a4 4 0 0 1 3.8 5.2M22 12a4 4 0 0 1-5.2 3.8M12 22a4 4 0 0 1-3.8-5.2M2 12a4 4 0 0 1 5.2-3.8"/>
+              </svg>
+            </div>
+            <div>
+              <div class="actuator-name">Exhaust Fan 5V (PWM)</div>
+              <div class="actuator-sub">Sirkulasi udara • Min. 30%, Fault 100%</div>
+            </div>
+          </div>
+          <span class="state-pill on" id="actExhaustPill">60%</span>
+        </div>
+      </div>
+
+      <!-- BARIS 3: ATUR SETPOINT & GRAFIK TREN SUHU -->
+      <div class="control-chart-grid">
+        <!-- ATUR SETPOINT -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title-group">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+              <span>Atur Setpoint Suhu</span>
+            </div>
+            <span class="chip">30.0°C – 40.0°C</span>
+          </div>
+
+          <div class="stepper-row">
+            <button class="step-btn" onclick="adjustSetpoint(-0.1)" aria-label="Kurangi Setpoint">−</button>
+            <input type="number" class="setpoint-input" id="setpointInput" value="37.5" step="0.1" min="30.0" max="40.0" />
+            <button class="step-btn" onclick="adjustSetpoint(0.1)" aria-label="Tambah Setpoint">+</button>
+            <button class="btn-primary" style="flex: 1; justify-content: center; height: 40px;" onclick="saveSetpoint()">
+              Simpan Target
             </button>
           </div>
 
-          <div class="hero-crest-card">
-            <svg class="re-logo-svg re-logo-float hero-logo-svg" viewBox="0 0 245 265" xmlns="http://www.w3.org/2000/svg">
-              <g class="re-logo-gear" mask="url(#reGearMask)">
-                <path d="M 104 52 A 76 76 0 1 0 92 206 L 116 138 L 80 138 Z" fill="#5e7491"/>
-                <polygon points="92,62 79,40 99,33 108,56" fill="#5e7491"/>
-                <polygon points="56,88 35,74 47,57 68,72" fill="#5e7491"/>
-                <polygon points="39,124 14,122 16,101 41,105" fill="#5e7491"/>
-                <polygon points="42,162 19,173 11,153 35,143" fill="#5e7491"/>
-                <polygon points="65,193 52,215 35,202 50,181" fill="#5e7491"/>
-                <text fill="#ffffff" font-family="'Inter', Arial, sans-serif" font-size="13.2" font-weight="800" letter-spacing="0.7">
-                  <textPath href="#reTextArc" startOffset="3%">REKAYASA ELEKTRO</textPath>
-                </text>
-              </g>
-              <g class="re-logo-flames">
-                <path d="M 127 102 C 134 55, 162 16, 208 6 C 182 32, 164 62, 150 96 Z" fill="url(#reFlameGrad)"/>
-                <path d="M 136 107 C 156 68, 188 45, 236 45 C 204 62, 176 82, 155 108 Z" fill="url(#reFlameGrad)"/>
-                <path d="M 142 114 C 166 94, 196 88, 228 96 C 198 105, 172 114, 144 121 Z" fill="url(#reFlameGrad)"/>
-              </g>
-              <path class="re-logo-bolt" d="M 98 50 L 79 138 L 118 138 L 64 258 L 160 110 L 123 110 L 168 50 Z" fill="url(#reBoltGrad)"/>
-            </svg>
-            <div class="crest-label">Standar Inkubasi</div>
-            <span class="spec-badge num-tabular">37.5°C • 55%–65% RH</span>
+          <div class="preset-row">
+            <button class="preset-btn" onclick="setPresetTemp(37.0)">37.0°C</button>
+            <button class="preset-btn active" onclick="setPresetTemp(37.5)">37.5°C Ideal</button>
+            <button class="preset-btn" onclick="setPresetTemp(37.8)">37.8°C</button>
+            <button class="preset-btn" onclick="setPresetTemp(38.0)">38.0°C</button>
           </div>
-        </section>
 
-        <div class="home-two-col">
-
-          <!-- Kolom Kiri: Persamaan Matematis PID -->
-          <section class="card">
-            <div class="card-header">
-              <h2 class="card-title">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
-                Formulasi Kendali PID Closed-Loop
-              </h2>
-              <span class="chip">Model Matematis</span>
-            </div>
-
-            <p class="prose-text">
-              Algoritma <b>PID (Proportional–Integral–Derivative)</b> mengevaluasi selisih suhu (<i>error</i>) setiap siklus $\Delta t = 2\text{ detik}$ untuk menentukan persentase daya pemanas $u(t)$:
-            </p>
-
-            <div class="equation-box">
-              <div class="equation-caption">1. Persamaan Error Termal</div>
-              <div class="equation-math">$$e(t) = T_{\text{setpoint}} - T_{\text{MAX6675}}(t)$$</div>
-            </div>
-
-            <div class="equation-box">
-              <div class="equation-caption">2. Persamaan Keluaran PID (Derivative on Measurement)</div>
-              <div class="equation-math">$$u(t) = K_p \cdot e(t) + K_i \int_{0}^{t} e(\tau)\,d\tau - K_d \frac{dT_{\text{MAX6675}}}{dt}$$</div>
-              <div class="equation-vars">
-                <b>Parameter Konstanta Firmware:</b><br>
-                • $u(t)$ : Keluaran daya kendali dalam rentang $0\% \le u(t) \le 100\%$<br>
-                • $K_p = 15.0$ (Proporsional), $K_i = 0.02$ (Integral + <i>Anti-Windup</i>), $K_d = 30.0$ (Derivatif)
-              </div>
-            </div>
-
-            <div class="equation-box">
-              <div class="equation-caption">3. Konversi Time-Proportional Control (Siklus 5 Menit)</div>
-              <div class="equation-math">$$t_{\text{ON}} = \begin{cases} 0\text{ detik}, & \text{jika } u(t) \lt 20\% \\ 300\text{ detik} \times \dfrac{u(t)}{100\%}, & \text{jika } u(t) \ge 20\% \end{cases}$$</div>
-              <div class="equation-vars">
-                Heater aktif selama $t_{\text{ON}}$ dalam jendela waktu $T_{\text{window}} = 300\text{ detik}$ dengan jeda perubahan status relay minimal $60\text{ detik}$ untuk menjaga usia pakai kontak relay.
-              </div>
-            </div>
-
-            <div class="pid-terms-grid">
-              <div class="pid-term-card">
-                <div class="pid-term-letter">P</div>
-                <h3>Proportional</h3>
-                <p>Merespons selisih suhu seketika untuk mempercepat pemanasan saat suhu berada di bawah setpoint.</p>
-              </div>
-              <div class="pid-term-card">
-                <div class="pid-term-letter">I</div>
-                <h3>Integral</h3>
-                <p>Mengoreksi selisih suhu kecil yang menetap (<i>steady-state error</i>) dengan pembatas <i>anti-windup</i>.</p>
-              </div>
-              <div class="pid-term-card">
-                <div class="pid-term-letter">D</div>
-                <h3>Derivative</h3>
-                <p>Meredam laju kenaikan panas agar suhu stabil tepat di target tanpa lonjakan berlebih.</p>
-              </div>
-            </div>
-          </section>
-
-          <!-- Kolom Kanan: Parameter Inkubasi -->
-          <section class="card">
-            <div class="card-header">
-              <h2 class="card-title">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22c4.97 0 9-3.58 9-8 0-6-5-12-9-12S3 8 3 14c0 4.42 4.03 8 9 8z"/></svg>
-                Parameter Mikroklimat Inkubasi
-              </h2>
-              <span class="chip">Fisiologi Penetasan</span>
-            </div>
-
-            <p class="prose-text">
-              Inkubator menggantikan fungsi pengeraman alami selama siklus <b>21 hari</b> (telur ayam). Kestabilan lingkungan ruang inkubasi menentukan tingkat keberhasilan perkembangan embrio:
-            </p>
-
-            <div class="param-list">
-              <div class="param-row">
-                <div>
-                  <div class="p-name">Suhu Inkubasi Optimal</div>
-                  <div class="p-desc">Menjaga laju metabolisme dan pembelahan sel embrio tetap normal.</div>
-                </div>
-                <span class="p-val num-tabular">37.5°C – 37.8°C</span>
-              </div>
-
-              <div class="param-row">
-                <div>
-                  <div class="p-name">Kelembapan Hari 1–18</div>
-                  <div class="p-desc">Mencegah penguapan cairan albumen telur secara berlebihan.</div>
-                </div>
-                <span class="p-val num-tabular">55% – 60% RH</span>
-              </div>
-
-              <div class="param-row">
-                <div>
-                  <div class="p-name">Kelembapan Hari 19–21</div>
-                  <div class="p-desc">Melunakkan membran cangkang menjelang fase penetasan (<i>hatching</i>).</div>
-                </div>
-                <span class="p-val num-tabular">65% – 70% RH</span>
-              </div>
-
-              <div class="param-row">
-                <div>
-                  <div class="p-name">Sirkulasi Udara & Oksigen</div>
-                  <div class="p-desc">Exhaust fan membuang akumulasi gas CO₂ hasil respirasi embrio.</div>
-                </div>
-                <span class="p-val num-tabular">Min. 30% PWM</span>
-              </div>
-            </div>
-
-            <div class="equation-box" style="margin-top:14px;">
-              <div class="equation-caption">4. Ambang Proteksi Over-Temperature (Failsafe)</div>
-              <div class="equation-math">$$T_{\text{MAX6675}} \ge T_{\text{setpoint}} + 3.0^\circ\text{C} \implies \text{Heater OFF}$$</div>
-              <div class="equation-vars">
-                Apabila suhu melampaui batas aman atau sensor MAX6675 gagal dibaca $3\times$ berturut-turut, sistem memutus pemanas, mengatur exhaust ke <b>100%</b>, dan mengunci status <b>Fault Latched</b> secara otomatis.
-              </div>
-            </div>
-          </section>
-
+          <p class="kpi-desc">
+            Menentukan suhu batas atas (<strong>OFF</strong>) kendali histeresis. Tekan <strong>Simpan Target</strong> untuk mengirim pembaruan ke ESP32 (Heater aktif kembali saat suhu < Target − 0.5°C).
+          </p>
         </div>
 
-        <!-- Arsitektur Hardware -->
-        <section class="card">
+        <!-- GRAFIK TREN SUHU -->
+        <div class="card">
           <div class="card-header">
-            <h2 class="card-title">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
-              Arsitektur Perangkat Keras ESP32
-            </h2>
-            <span class="chip">Pemetaan Pin & Aktuator</span>
+            <div class="card-title-group">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/>
+                <polyline points="16 7 22 7 22 13"/>
+              </svg>
+              <span>Grafik Tren Suhu Real-Time</span>
+            </div>
+            <span class="chip" id="chartSampleChip">0 sampel terakhir</span>
           </div>
 
-          <div class="hw-grid">
-            <div class="hw-item">
-              <strong>Sensor MAX6675 (GPIO 18, 5, 19)</strong>
-              <span>Termokopel tipe-K sebagai umpan balik utama perhitungan algoritma kendali PID.</span>
-            </div>
-            <div class="hw-item">
-              <strong>Sensor DHT11 (GPIO 4)</strong>
-              <span>Sensor pemantau suhu udara ruang inkubator dan kelembapan relatif (%) sekunder.</span>
-            </div>
-            <div class="hw-item">
-              <strong>Relay CH1 & CH2 (GPIO 26, 25)</strong>
-              <span>CH1 mengendalikan elemen Heater; CH2 mengaktifkan Kipas Sirkulasi 12V secara sinkron.</span>
-            </div>
-            <div class="hw-item">
-              <strong>Driver L298N Exhaust 5V (GPIO 32, 33, 14)</strong>
-              <span>Mengatur kecepatan putaran exhaust fan berbasis sinyal PWM dengan batas minimal 30%.</span>
-            </div>
-            <div class="hw-item">
-              <strong>LCD 16x2 I2C (GPIO 21, 22)</strong>
-              <span>Menampilkan pembacaan sensor, status heater, dan setpoint secara lokal pada perangkat.</span>
-            </div>
-            <div class="hw-item">
-              <strong>Firebase Realtime Database</strong>
-              <span>Kanal sinkronisasi telemetri dua arah antara mikrokontroler ESP32 dan antarmuka web.</span>
-            </div>
+          <div class="chart-legend">
+            <span><i class="legend-dot" style="background: #a84a67;"></i>MAX6675 (Sensor Utama)</span>
+            <span><i class="legend-dot" style="background: #3b82f6;"></i>DHT11 (Suhu Ruang)</span>
+            <span><i class="legend-dot" style="background: #e67e22;"></i>Garis Setpoint (OFF)</span>
+            <span><i class="legend-dot" style="background: #27ae60;"></i>Ambang ON (−0.5°C)</span>
           </div>
-        </section>
 
+          <div class="chart-container" id="chartContainer">
+            <svg id="tempChartSvg" viewBox="0 0 560 185" preserveAspectRatio="none"></svg>
+          </div>
+        </div>
       </div>
 
-      <!-- =========================================================
-           VIEW 2: DASHBOARD (MONITORING & KENDALI REAL-TIME)
-           ========================================================= -->
-      <div class="view-section" id="viewDashboard">
-
-        <!-- BARIS 1: 4 KARTU TELEMETRI UTAMA -->
-        <div class="kpi-grid">
-
-          <div class="kpi-card">
-            <div class="kpi-top">
-              <span class="kpi-label">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>
-                Suhu Utama PID
-              </span>
-              <span class="kpi-badge">MAX6675</span>
-            </div>
-            <div class="kpi-main-val num-tabular"><span id="valMax">--.-</span> °C</div>
-            <div class="kpi-sub-row num-tabular">
-              <span>Target: <b id="valSetpoint">37.5</b>°C</span>
-              <span>Error: <b id="valErrorPid">--</b></span>
-            </div>
-            <p class="kpi-desc">Suhu titik panas utama yang menjadi acuan langsung algoritma PID.</p>
+      <!-- BARIS 4: ATUR EXHAUST FAN 5V -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title-group">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M12 2a4 4 0 0 1 3.8 5.2M22 12a4 4 0 0 1-5.2 3.8M12 22a4 4 0 0 1-3.8-5.2M2 12a4 4 0 0 1 5.2-3.8"/>
+            </svg>
+            <span>Atur Exhaust Fan 5V</span>
           </div>
-
-          <div class="kpi-card">
-            <div class="kpi-top">
-              <span class="kpi-label">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
-                Kondisi Ruang
-              </span>
-              <span class="kpi-badge">DHT11</span>
-            </div>
-            <div class="kpi-main-val num-tabular"><span id="valSuhuDht">--.-</span>°C <span style="font-size:1.1rem; font-weight:500; color:var(--text-muted);">/ <span id="valHumDht">--</span>%</span></div>
-            <div class="kpi-sub-row">
-              <span>Kelembapan</span>
-              <span id="humAdvice" style="color:var(--rose-deep); font-weight:600;">Ideal 55–65%</span>
-            </div>
-            <p class="kpi-desc">Pemantauan suhu udara ruang dan kelembapan relatif (RH) inkubator.</p>
-          </div>
-
-          <div class="kpi-card">
-            <div class="kpi-top">
-              <span class="kpi-label">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-                Daya Output PID
-              </span>
-              <span class="kpi-badge">Siklus 5 Mnt</span>
-            </div>
-            <div class="kpi-main-val num-tabular" id="valPidOut">0.0%</div>
-            <div class="mini-track" title="Garis penanda ambang minimal aktif 20%">
-              <div class="mini-marker-20"></div>
-              <div class="mini-fill" id="pidBarFill"></div>
-            </div>
-            <p class="kpi-desc" id="pidStatusNote">Heater aktif proporsional jika output PID ≥ <b>20%</b> dalam jendela 5 menit.</p>
-          </div>
-
-          <div class="kpi-card">
-            <div class="kpi-top">
-              <span class="kpi-label">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                Keamanan Sistem
-              </span>
-              <span class="kpi-badge">Failsafe</span>
-            </div>
-            <div>
-              <span class="state-pill fan-on" id="pillSafetyStatus" style="font-size:.8rem; padding:6px 12px;">AMAN</span>
-            </div>
-            <div class="kpi-sub-row num-tabular">
-              <span>Batas Overheat</span>
-              <span id="txtAlarmLimit" style="color:var(--rose-deep); font-weight:600;">40.5°C</span>
-            </div>
-            <p class="kpi-desc" id="safetyNoteTxt">Proteksi lokal ESP32 aktif memutus pemanas bila suhu berlebih.</p>
-          </div>
-
+          <span class="chip">PWM L298N</span>
         </div>
 
-        <!-- BARIS 2: STATUS 3 AKTUATOR -->
-        <div class="actuator-strip">
-          <div class="act-card" id="cardHeater">
-            <div class="act-left">
-              <div class="act-icon">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
-              </div>
-              <div>
-                <div class="act-title">Heater Pemanas (CH1)</div>
-                <div class="act-sub">Elemen pemanas utama • Jeda relay min. 60 dtk</div>
-              </div>
-            </div>
-            <span class="state-pill off" id="pillHeater">OFF</span>
+        <div class="exhaust-box">
+          <div class="fan-visual">
+            <svg id="fanBladeIcon" class="fan-spin" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="12" cy="12" r="2.5"/>
+              <path d="M12 3c2.5 0 4 1.5 3.5 4-.4 1.8-2 2.5-3.5 2.5"/>
+              <path d="M21 12c0 2.5-1.5 4-4 3.5-1.8-.4-2.5-2-2.5-3.5"/>
+              <path d="M12 21c-2.5 0-4-1.5-3.5-4 .4-1.8 2-2.5 3.5-2.5"/>
+              <path d="M3 12c0-2.5 1.5-4 4-3.5 1.8.4 2.5 2 2.5 3.5"/>
+            </svg>
           </div>
 
-          <div class="act-card" id="cardFan12v">
-            <div class="act-left">
-              <div class="act-icon">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>
-              </div>
-              <div>
-                <div class="act-title">Kipas Sirkulasi 12V (CH2)</div>
-                <div class="act-sub">Meratakan panas ruang • Otomatis ikuti Heater</div>
-              </div>
-            </div>
-            <span class="state-pill off" id="pillFan12v">OFF</span>
-          </div>
-
-          <div class="act-card is-fan-on" id="cardExhaust">
-            <div class="act-left">
-              <div class="act-icon">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 12c-2-2.67-4-4-6-4a4 4 0 1 0 0 8c2 0 4-1.33 6-4Zm0 0c2 2.67 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.33-6 4Z"/></svg>
-              </div>
-              <div>
-                <div class="act-title">Exhaust Fan 5V (PWM)</div>
-                <div class="act-sub" id="exhaustModeTxt">Sirkulasi udara segar • Min. 30% aktif</div>
-              </div>
-            </div>
-            <span class="state-pill fan-on num-tabular" id="pillExhaust">30%</span>
-          </div>
-        </div>
-
-        <!-- BARIS 3: KENDALI & GRAFIK TREN -->
-        <div class="workspace-grid">
-
-          <!-- Kolom Kiri: Panel Kendali -->
-          <div class="controls-stack">
-
-            <section class="card">
-              <div class="card-header">
-                <h2 class="card-title">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>
-                  Atur Setpoint Suhu
-                </h2>
-                <span class="chip num-tabular">30.0°C – 40.0°C</span>
-              </div>
-
-              <div class="sp-row">
-                <button type="button" class="step-btn" id="btnSpMinus" title="Kurangi 0.1°C">−</button>
-                <input type="number" id="inputSetpoint" class="num-tabular" min="30.0" max="40.0" step="0.1" value="37.5">
-                <button type="button" class="step-btn" id="btnSpPlus" title="Tambah 0.1°C">+</button>
-                <button type="button" class="save-sp-btn" id="btnSaveSetpoint">Simpan Target</button>
-              </div>
-
-              <div class="preset-group num-tabular">
-                <button type="button" class="chip-btn sp-preset" data-sp="37.0">37.0°C</button>
-                <button type="button" class="chip-btn sp-preset" data-sp="37.5">37.5°C Ideal</button>
-                <button type="button" class="chip-btn sp-preset" data-sp="37.8">37.8°C</button>
-                <button type="button" class="chip-btn sp-preset" data-sp="38.0">38.0°C</button>
-              </div>
-
-              <p class="card-explain">
-                Menentukan suhu target yang dipertahankan oleh algoritma PID. Tekan <b>Simpan Target</b> untuk mengirim pembaruan ke ESP32.
-              </p>
-            </section>
-
-            <section class="card">
-              <div class="card-header">
-                <h2 class="card-title">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                  Atur Exhaust Fan 5V
-                </h2>
-                <span class="chip">PWM L298N</span>
-              </div>
-
-              <div class="fan-compact-top">
-                <svg class="fan-rotor" id="fanSvg" viewBox="0 0 100 100">
-                  <circle cx="50" cy="50" r="46" fill="var(--rose-tint)" stroke="var(--rose-primary)" stroke-width="3"/>
-                  <g fill="var(--rose-primary)">
-                    <path d="M50 50 Q30 10 50 8 Q65 10 50 50 Z"/>
-                    <path d="M50 50 Q90 30 92 50 Q90 65 50 50 Z"/>
-                    <path d="M50 50 Q70 90 50 92 Q35 90 50 50 Z"/>
-                    <path d="M50 50 Q10 70 8 50 Q10 35 50 50 Z"/>
-                  </g>
-                  <circle cx="50" cy="50" r="8" fill="var(--rose-deep)"/>
-                  <circle cx="50" cy="50" r="3" fill="var(--surface)"/>
-                </svg>
-
-                <div class="fan-stats-inline num-tabular">
-                  <div class="fan-stat-cell">
-                    <span>Target Web</span>
-                    <strong><span id="txtFanTarget">60</span>%</strong>
-                  </div>
-                  <div class="fan-stat-cell">
-                    <span>Aktual ESP32</span>
-                    <strong style="color:var(--green-ok);"><span id="txtFanActual">60</span>%</strong>
-                  </div>
-                </div>
-              </div>
-
-              <input type="range" id="fanSlider" min="0" max="100" step="5" value="60">
-
-              <div class="preset-group num-tabular">
-                <button type="button" class="chip-btn fan-preset" data-fan="30">30% Min</button>
-                <button type="button" class="chip-btn fan-preset" data-fan="50">50%</button>
-                <button type="button" class="chip-btn fan-preset" data-fan="75">75%</button>
-                <button type="button" class="chip-btn fan-preset" data-fan="100">100%</button>
-              </div>
-
-              <p class="card-explain">
-                Mengatur kecepatan pembuangan udara. Firmware tetap menjaga batas minimal <b>30%</b> agar sirkulasi oksigen telur terjamin.
-              </p>
-            </section>
-
-          </div>
-
-          <!-- Kolom Kanan: Grafik Tren Suhu Real-Time -->
-          <section class="card chart-card">
-            <div>
-              <div class="card-header">
-                <h2 class="card-title">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
-                  Grafik Tren Suhu Real-Time
-                </h2>
-                <span class="chip" id="chartPointsCount">Menunggu data...</span>
-              </div>
-
-              <div class="chart-legend">
-                <span class="legend-item"><span class="legend-dot" style="background:var(--rose-primary);"></span>MAX6675 (Sensor PID)</span>
-                <span class="legend-item"><span class="legend-dot" style="background:#7e6b9c;"></span>DHT11 (Suhu Ruang)</span>
-                <span class="legend-item"><span class="legend-dot" style="background:var(--amber-heat);"></span>Garis Setpoint</span>
-              </div>
-
-              <div class="chart-wrap">
-                <div class="chart-y-axis num-tabular">
-                  <span id="yLabelTop">40.0°</span>
-                  <span id="yLabelMid">37.5°</span>
-                  <span id="yLabelBot">35.0°</span>
-                </div>
-                <svg class="chart-svg" id="trendSvg" viewBox="0 0 500 180" preserveAspectRatio="none">
-                  <line x1="0" y1="15" x2="500" y2="15" stroke="var(--border-hairline)" stroke-dasharray="3 3"/>
-                  <line x1="0" y1="90" x2="500" y2="90" stroke="var(--border-hairline)" stroke-dasharray="3 3"/>
-                  <line x1="0" y1="165" x2="500" y2="165" stroke="var(--border-hairline)" stroke-dasharray="3 3"/>
-                  <polyline id="lineSetpoint" fill="none" stroke="var(--amber-heat)" stroke-width="1.8" stroke-dasharray="5 4" points=""/>
-                  <polyline id="lineDht" fill="none" stroke="#7e6b9c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points=""/>
-                  <polyline id="lineMax" fill="none" stroke="var(--rose-primary)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" points=""/>
-                </svg>
-              </div>
-            </div>
-
-            <p class="card-explain">
-              Visualisasi kestabilan termal secara langsung. Kurva <b>MAX6675</b> yang berimpit dengan garis putus-putus <b>Setpoint</b> menandakan kendali PID bekerja stabil tanpa lonjakan panas.
-            </p>
-          </section>
-
-        </div>
-
-      </div>
-
-      <!-- =========================================================
-           VIEW 3: CATALOG (ANGGOTA KELOMPOK, KELAS & DOSEN PENGAMPU)
-           ========================================================= -->
-      <div class="view-section" id="viewCatalog">
-
-        <!-- Header Informasi Mata Kuliah & Dosen Pengampu -->
-        <section class="course-banner">
           <div>
-            <span class="course-kicker">Program Studi Teknik Elektronika • Politeknik Negeri Balikpapan</span>
-            <h2>Tim Pengembang Sistem Inkubator PID</h2>
-            <p>
-              Dokumentasi anggota kelompok perancang perangkat keras, pemrograman mikrokontroler ESP32, serta antarmuka telemetri berbasis Internet of Things (IoT).
-            </p>
+            <div class="exhaust-metrics">
+              <div class="exhaust-stat">
+                <div class="exhaust-stat-label">Target Web</div>
+                <div class="exhaust-stat-val"><span id="exhaustTargetDisplay">60</span> <small style="font-size:0.75rem;color:var(--text-muted)">%</small></div>
+              </div>
+              <div class="exhaust-stat">
+                <div class="exhaust-stat-label">Aktual ESP32</div>
+                <div class="exhaust-stat-val" style="color: var(--accent);"><span id="exhaustActualDisplay">60</span> <small style="font-size:0.75rem;">%</small></div>
+              </div>
+              <div style="font-size: 0.75rem; color: var(--text-secondary); max-width: 520px;">
+                Slider web mengirim target <strong>0–100%</strong> ke <code>/inkubator/speed_kipas</code>. Firmware mengunci batas bawah <strong>30%</strong> (<em>kick-start</em> 100% selama 1,5 dtk) dan memaksa <strong>100%</strong> saat kondisi <em>Fault / Overheat</em>.
+              </div>
+            </div>
+
+            <div class="slider-controls">
+              <input type="range" id="exhaustSlider" min="0" max="100" value="60" oninput="onExhaustSliderInput(this.value)" />
+              <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                <button class="preset-btn" onclick="setExhaustSpeed(30)">30% Min</button>
+                <button class="preset-btn" onclick="setExhaustSpeed(50)">50%</button>
+                <button class="preset-btn" onclick="setExhaustSpeed(75)">75%</button>
+                <button class="preset-btn" onclick="setExhaustSpeed(100)">100% Max</button>
+                <button class="btn-primary" style="padding: 7px 14px;" onclick="saveExhaustSpeed()">Kirim Kecepatan</button>
+              </div>
+            </div>
           </div>
+        </div>
+      </div>
+    </section>
 
-          <div class="course-meta-box">
-            <div class="course-meta-row">
-              <span class="course-meta-label">Mata Kuliah</span>
-              <span class="course-meta-value">Instrumentasi Sistem Kendali</span>
-            </div>
-            <div class="course-meta-row">
-              <span class="course-meta-label">Dosen Pengampu Mata Kuliah</span>
-              <span class="course-meta-value highlight">Nur Yanti, S.T., M.T.</span>
-            </div>
-            <div class="course-meta-row">
-              <span class="course-meta-label">Kelas</span>
-              <span class="course-meta-value num-tabular">2TE1</span>
-            </div>
+    <!-- ==================== VIEW 3: CATALOG ==================== -->
+    <section class="view-section" id="view-catalog">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title-group">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+            </svg>
+            <span>Tim Pengembang & Dosen Pengampu</span>
           </div>
-        </section>
-
-        <!-- Grid 3 Anggota Kelompok (Membaca dari folder images/) -->
-        <div class="catalog-grid">
-
-          <!-- Anggota 1 -->
-          <article class="member-card">
-            <div class="member-photo-frame">
-              <span class="member-badge-float num-tabular">Anggota 01</span>
-              <img
-                src="images/foto-akbar.jpg"
-                alt="Muhammad Akbar Rizky Saputra"
-                onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 300 375%22><rect width=%22300%22 height=%22375%22 fill=%22%23faf3f5%22/><circle cx=%22150%22 cy=%22140%22 r=%2252%22 fill=%22%23e8c7d1%22/><path d=%22M65 320 C65 250, 235 250, 235 320%22 fill=%22%23e8c7d1%22/><text x=%22150%22 y=%22352%22 text-anchor=%22middle%22 font-family=%22sans-serif%22 font-size=%2212%22 fill=%22%238a727b%22>images/foto-akbar.jpg</text></svg>';"
-              >
-            </div>
-            <div class="member-body">
-              <h3 class="member-name">Muhammad Akbar Rizky Saputra</h3>
-              <div class="member-details num-tabular">
-                <div class="member-detail-row">
-                  <span>NIM</span>
-                  <span class="nim-pill">932025012</span>
-                </div>
-                <div class="member-detail-row">
-                  <span>Kelas</span>
-                  <strong>2TE1</strong>
-                </div>
-              </div>
-            </div>
-          </article>
-
-          <!-- Anggota 2 -->
-          <article class="member-card">
-            <div class="member-photo-frame">
-              <span class="member-badge-float num-tabular">Anggota 02</span>
-              <img
-                src="images/foto-rozaq.jpg"
-                alt="Rozaq Yulian Harahap"
-                onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 300 375%22><rect width=%22300%22 height=%22375%22 fill=%22%23faf3f5%22/><circle cx=%22150%22 cy=%22140%22 r=%2252%22 fill=%22%23e8c7d1%22/><path d=%22M65 320 C65 250, 235 250, 235 320%22 fill=%22%23e8c7d1%22/><text x=%22150%22 y=%22352%22 text-anchor=%22middle%22 font-family=%22sans-serif%22 font-size=%2212%22 fill=%22%238a727b%22>images/foto-rozaq.jpg</text></svg>';"
-              >
-            </div>
-            <div class="member-body">
-              <h3 class="member-name">Rozaq Yulian Harahap</h3>
-              <div class="member-details num-tabular">
-                <div class="member-detail-row">
-                  <span>NIM</span>
-                  <span class="nim-pill">932025013</span>
-                </div>
-                <div class="member-detail-row">
-                  <span>Kelas</span>
-                  <strong>2TE1</strong>
-                </div>
-              </div>
-            </div>
-          </article>
-
-          <!-- Anggota 3 -->
-          <article class="member-card">
-            <div class="member-photo-frame">
-              <span class="member-badge-float num-tabular">Anggota 03</span>
-              <img
-                src="images/foto-cindy.jpg"
-                alt="Cindy Pramestika Wijayanti"
-                onerror="this.onerror=null; this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 300 375%22><rect width=%22300%22 height=%22375%22 fill=%22%23faf3f5%22/><circle cx=%22150%22 cy=%22140%22 r=%2252%22 fill=%22%23e8c7d1%22/><path d=%22M65 320 C65 250, 235 250, 235 320%22 fill=%22%23e8c7d1%22/><text x=%22150%22 y=%22352%22 text-anchor=%22middle%22 font-family=%22sans-serif%22 font-size=%2212%22 fill=%22%238a727b%22>images/foto-cindy.jpg</text></svg>';"
-              >
-            </div>
-            <div class="member-body">
-              <h3 class="member-name">Cindy Pramestika Wijayanti</h3>
-              <div class="member-details num-tabular">
-                <div class="member-detail-row">
-                  <span>NIM</span>
-                  <span class="nim-pill">932025010</span>
-                </div>
-                <div class="member-detail-row">
-                  <span>Kelas</span>
-                  <strong>2TE1</strong>
-                </div>
-              </div>
-            </div>
-          </article>
-
+          <span class="chip">Kelas 2TE1 • Teknik Elektronika</span>
         </div>
 
+        <p style="font-size: 0.84rem; color: var(--text-secondary); margin-bottom: 18px;">
+          Proyek Sistem Instrumentasi dan Kendali — Politeknik Negeri Balikpapan.
+        </p>
+
+        <div class="catalog-grid">
+          <div class="member-card">
+            <div class="member-role">Dosen Pengampu</div>
+            <div class="member-name">Nur Yanti, S.T., M.T.</div>
+            <div class="member-id">Instrumentasi & Sistem Kendali</div>
+          </div>
+
+          <div class="member-card">
+            <div class="member-role">Anggota Kelompok • 2TE1</div>
+            <div class="member-name">Muhammad Akbar Rizky Saputra</div>
+            <div class="member-id">NIM: 932025012</div>
+          </div>
+
+          <div class="member-card">
+            <div class="member-role">Anggota Kelompok • 2TE1</div>
+            <div class="member-name">Rozaq Yulian Harahap</div>
+            <div class="member-id">NIM: 932025013</div>
+          </div>
+
+          <div class="member-card">
+            <div class="member-role">Anggota Kelompok • 2TE1</div>
+            <div class="member-name">Cindy Pramestika Wijayanti</div>
+            <div class="member-id">NIM: 932025010</div>
+          </div>
+        </div>
       </div>
-
-      <footer>
-        Rekayasa Elektro • Kelas 2TE1 — Instrumentasi Sistem Kendali • Dosen Pengampu: Nur Yanti, S.T., M.T.
-      </footer>
-
-    </div>
+    </section>
   </main>
-</div>
 
-<script>
-/* =========================================================
-   RENDER KATEX EQUATIONS
-   ========================================================= */
-function renderEquations(){
-  if(typeof renderMathInElement === 'function'){
-    renderMathInElement(document.body, {
-      delimiters: [
-        { left: '$$', right: '$$', display: true },
-        { left: '$',  right: '$',  display: false }
-      ],
-      throwOnError: false
+  <div class="toast" id="toast">Tersimpan</div>
+
+  <script>
+    // =========================================================
+    // 1. KONFIGURASI FIREBASE (SESUAI FIRMWARE ESP32)
+    // =========================================================
+    const firebaseConfig = {
+      databaseURL: "https://project-incubator-e66a2-default-rtdb.firebaseio.com"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const inkubatorRef = db.ref("/inkubator");
+
+    // Konstanta sesuai firmware ESP32
+    const HISTERESIS = 0.5;
+    const OVERTEMP_OFFSET = 3.0;
+    const HEARTBEAT_TIMEOUT_MS = 12000; // ESP32 offline jika > 12 detik tidak update
+
+    // State aplikasi
+    let currentSetpoint = 37.5;
+    let userEditingSetpoint = false;
+    let userEditingExhaust = false;
+
+    let lastHeartbeatVal = null;
+    let lastHeartbeatTimestamp = 0;
+
+    let soundEnabled = true;
+    let alarmPreviouslyActive = false;
+
+    // Riwayat data grafik (maksimal 20 sampel)
+    const MAX_SAMPLES = 20;
+    const historyThermo = [];
+    const historyDht = [];
+
+    // =========================================================
+    // 2. NAVIGASI TAB & TEMA
+    // =========================================================
+    const headerMeta = {
+      beranda: {
+        title: "Beranda Sistem Inkubator",
+        badge: "ON/OFF Closed-Loop",
+        subtitle: "Logika Kendali Histeresis & Parameter Mikroklimat Penetasan Telur"
+      },
+      dashboard: {
+        title: "Dashboard Telemetri & Kendali",
+        badge: "Live Telemetry",
+        subtitle: "Pemantauan Suhu Histeresis, Kelembapan Ruang, Status Aktuator & Target Inkubator"
+      },
+      catalog: {
+        title: "Catalog Tim & Dosen",
+        badge: "Poltekba • 2TE1",
+        subtitle: "Daftar Anggota Kelompok & Dosen Pengampu Mata Kuliah Instrumentasi Sistem Kendali"
+      }
+    };
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".view-section").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(btn => btn.classList.remove("active"));
+
+      document.getElementById("view-" + tabName).classList.add("active");
+      document.querySelector(`.nav-btn[data-tab="${tabName}"]`).classList.add("active");
+
+      const meta = headerMeta[tabName];
+      document.getElementById("headerTitle").textContent = meta.title;
+      document.getElementById("headerBadge").textContent = meta.badge;
+      document.getElementById("headerSubtitle").textContent = meta.subtitle;
+
+      document.getElementById("sidebar").classList.remove("open");
+    }
+
+    function toggleSidebar() {
+      document.getElementById("sidebar").classList.toggle("open");
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isDark = html.getAttribute("data-theme") === "dark";
+      const next = isDark ? "light" : "dark";
+      html.setAttribute("data-theme", next);
+      localStorage.setItem("inkubator_theme", next);
+      document.getElementById("themeToggleBtn").textContent = next === "dark" ? "Mode Terang" : "Mode Gelap";
+      renderChart();
+    }
+
+    (function initTheme() {
+      const saved = localStorage.getItem("inkubator_theme");
+      if (saved === "dark") {
+        document.documentElement.setAttribute("data-theme", "dark");
+        document.getElementById("themeToggleBtn").textContent = "Mode Terang";
+      }
+    })();
+
+    // =========================================================
+    // 3. NOTIFIKASI SUARA (WEB AUDIO API) & TOAST
+    // =========================================================
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById("soundToggleBtn").textContent = soundEnabled ? "Suara: Aktif" : "Suara: Bisu";
+      showToast(soundEnabled ? "Notifikasi suara diaktifkan" : "Notifikasi suara dibisukan");
+    }
+
+    function playTone(freq = 660, duration = 0.14, type = "sine") {
+      if (!soundEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    // =========================================================
+    // 4. KONEKSI FIREBASE & WATCHDOG ESP32
+    // =========================================================
+    db.ref(".info/connected").on("value", (snap) => {
+      const connected = snap.val() === true;
+      const topPill = document.getElementById("topFbPill");
+      const topDot = document.getElementById("topFbDot");
+      const topText = document.getElementById("topFbText");
+      const sideDot = document.getElementById("sideFbDot");
+      const sideText = document.getElementById("sideFbText");
+
+      if (connected) {
+        topPill.className = "pill-status ok";
+        topDot.className = "dot online";
+        topText.textContent = "Firebase: Terhubung";
+        sideDot.className = "dot online";
+        sideText.textContent = "Terhubung";
+      } else {
+        topPill.className = "pill-status err";
+        topDot.className = "dot offline";
+        topText.textContent = "Firebase: Terputus";
+        sideDot.className = "dot offline";
+        sideText.textContent = "Terputus";
+      }
     });
-  }
-}
-window.addEventListener('load', renderEquations);
 
-/* =========================================================
-   KONFIGURASI FIREBASE RTDB
-   ========================================================= */
-const FIREBASE_HOST = "https://project-incubator-e66a2-default-rtdb.firebaseio.com";
-const FIREBASE_AUTH = "oLOMh7rY9SjMC03w7gmjrcBf7dHxUPs5faTkVd40";
-const PATH = "/inkubator";
+    // Cek status online ESP32 setiap 1 detik berdasarkan heartbeat
+    setInterval(() => {
+      const isOnline = lastHeartbeatVal !== null && (Date.now() - lastHeartbeatTimestamp) <= HEARTBEAT_TIMEOUT_MS;
+      const topPill = document.getElementById("topEspPill");
+      const topDot = document.getElementById("topEspDot");
+      const topText = document.getElementById("topEspText");
+      const sideDot = document.getElementById("sideEspDot");
+      const sideText = document.getElementById("sideEspText");
 
-/* =========================================================
-   WEB AUDIO SOUND EFFECTS (LEMBUT)
-   ========================================================= */
-const SoundFX = (() => {
-  let ctx = null;
-  let enabled = true;
-  function tone(f1, f2, dur, type = 'sine', vol = 0.04, delay = 0){
-    if(!enabled) return;
-    if(!ctx){
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if(AC) ctx = new AC();
-    }
-    if(!ctx) return;
-    if(ctx.state === 'suspended') ctx.resume().catch(() => {});
-    const t = ctx.currentTime + delay;
-    const osc = ctx.createOscillator();
-    const g = ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(f1, t);
-    if(f2) osc.frequency.exponentialRampToValueAtTime(f2, t + dur);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    osc.connect(g);
-    g.connect(ctx.destination);
-    osc.start(t);
-    osc.stop(t + dur + 0.02);
-  }
-  return {
-    toggle(){ enabled = !enabled; if(enabled) this.chime(); return enabled; },
-    pop(f = 540){ tone(f, f * 1.25, 0.09, 'sine', 0.035); },
-    chime(){
-      tone(880, 880, 0.12, 'sine', 0.04, 0);
-      tone(1108.7, 1108.7, 0.16, 'sine', 0.04, 0.08);
-    },
-    alarm(){
-      tone(780, 580, 0.18, 'triangle', 0.06, 0);
-      tone(780, 580, 0.18, 'triangle', 0.06, 0.22);
-    }
-  };
-})();
-
-const btnSound = document.getElementById('btnSound');
-btnSound.addEventListener('click', () => {
-  const on = SoundFX.toggle();
-  btnSound.textContent = on ? 'Suara: Aktif' : 'Suara: Bisu';
-});
-
-const btnTheme = document.getElementById('btnTheme');
-btnTheme.addEventListener('click', () => {
-  const root = document.documentElement;
-  const isDark = root.getAttribute('data-theme') === 'dark';
-  root.setAttribute('data-theme', isDark ? 'light' : 'dark');
-  btnTheme.textContent = isDark ? 'Mode Gelap' : 'Mode Terang';
-  SoundFX.pop(isDark ? 600 : 480);
-});
-
-document.getElementById('mascotBtn').addEventListener('click', () => {
-  const logo = document.getElementById('sidebarLogoSvg');
-  logo.classList.remove('logo-clicked');
-  void logo.offsetWidth;
-  logo.classList.add('logo-clicked');
-  SoundFX.chime();
-  showToast('Rekayasa Elektro — Sistem PID Closed-Loop aktif.', 'info');
-});
-
-/* =========================================================
-   NAVIGASI SIDEBAR (BERANDA <-> DASHBOARD <-> CATALOG)
-   ========================================================= */
-const sidebar = document.getElementById('sidebar');
-const sidebarBackdrop = document.getElementById('sidebarBackdrop');
-
-function openMobileSidebar(){
-  sidebar.classList.add('open');
-  sidebarBackdrop.classList.add('show');
-}
-function closeMobileSidebar(){
-  sidebar.classList.remove('open');
-  sidebarBackdrop.classList.remove('show');
-}
-
-document.getElementById('btnMenuToggle').addEventListener('click', openMobileSidebar);
-sidebarBackdrop.addEventListener('click', closeMobileSidebar);
-
-const VIEW_META = {
-  beranda: {
-    viewId: 'viewBeranda',
-    navId: 'navBeranda',
-    mobId: 'mobBeranda',
-    titleHtml: 'Beranda Sistem Inkubator <span class="pid-tag">PID Closed-Loop</span>',
-    subtitle: 'Formulasi Kendali PID & Parameter Mikroklimat Penetasan Telur',
-    freq: 520
-  },
-  dashboard: {
-    viewId: 'viewDashboard',
-    navId: 'navDashboard',
-    mobId: 'mobDashboard',
-    titleHtml: 'Dashboard Telemetri & Kendali <span class="pid-tag">Live Telemetry</span>',
-    subtitle: 'Pemantauan Suhu PID, Kelembapan Ruang, Status Aktuator & Target Inkubator',
-    freq: 620
-  },
-  catalog: {
-    viewId: 'viewCatalog',
-    navId: 'navCatalog',
-    mobId: 'mobCatalog',
-    titleHtml: 'Catalog Kelompok <span class="pid-tag">Kelas 2TE1</span>',
-    subtitle: 'Anggota Kelompok & Dosen Pengampu Mata Kuliah Instrumentasi Sistem Kendali',
-    freq: 580
-  }
-};
-
-function switchView(viewName){
-  const target = VIEW_META[viewName] ? viewName : 'beranda';
-
-  Object.keys(VIEW_META).forEach(key => {
-    const isMatch = key === target;
-    const item = VIEW_META[key];
-    document.getElementById(item.viewId).classList.toggle('active', isMatch);
-    document.getElementById(item.navId).classList.toggle('active', isMatch);
-    document.getElementById(item.mobId).classList.toggle('active', isMatch);
-  });
-
-  const activeMeta = VIEW_META[target];
-  document.getElementById('topTitle').innerHTML = activeMeta.titleHtml;
-  document.getElementById('topSubtitle').textContent = activeMeta.subtitle;
-
-  if(target === 'beranda'){
-    renderEquations();
-  }
-
-  closeMobileSidebar();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-  SoundFX.pop(activeMeta.freq);
-}
-
-document.querySelectorAll('[data-view]').forEach(btn => {
-  btn.addEventListener('click', () => switchView(btn.dataset.view));
-});
-
-document.getElementById('btnGoDashboard').addEventListener('click', () => {
-  switchView('dashboard');
-});
-
-/* =========================================================
-   TOAST NOTIFICATION
-   ========================================================= */
-function showToast(msg, type = 'info', ms = 3000){
-  const box = document.getElementById('toastContainer');
-  const el = document.createElement('div');
-  el.className = `toast ${type}`;
-  el.textContent = msg;
-  box.appendChild(el);
-  requestAnimationFrame(() => el.classList.add('show'));
-  setTimeout(() => {
-    el.classList.remove('show');
-    setTimeout(() => el.remove(), 280);
-  }, ms);
-}
-
-/* =========================================================
-   FIREBASE REST HELPERS
-   ========================================================= */
-async function fbGetAll(){
-  const res = await fetch(`${FIREBASE_HOST}${PATH}.json?auth=${FIREBASE_AUTH}`);
-  if(!res.ok) throw new Error('HTTP ' + res.status);
-  return res.json();
-}
-
-async function fbSet(key, val){
-  const res = await fetch(`${FIREBASE_HOST}${PATH}/${key}.json?auth=${FIREBASE_AUTH}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(val)
-  });
-  if(!res.ok) throw new Error('Gagal menulis ' + key);
-  return res.json();
-}
-
-/* =========================================================
-   STATE & TREND CHART HISTORY
-   ========================================================= */
-let fbOnline = null;
-let espOnline = null;
-let lastHb = null;
-let lastHbTime = 0;
-let isDraggingFan = false;
-let prevAlarmState = false;
-let lastAlarmBeep = 0;
-
-const historyMax = [];
-const historyDht = [];
-const historySp  = [];
-const MAX_POINTS = 32;
-
-function updateTrendChart(){
-  const n = historyMax.length;
-  document.getElementById('chartPointsCount').textContent = n > 0 ? `${n} sampel terakhir` : 'Menunggu data...';
-  if(n < 2) return;
-
-  const allVals = [...historyMax, ...historyDht, ...historySp].filter(v => typeof v === 'number' && !isNaN(v));
-  if(allVals.length === 0) return;
-
-  let minV = Math.min(...allVals) - 1.0;
-  let maxV = Math.max(...allVals) + 1.0;
-  if(maxV - minV < 3){
-    const mid = (maxV + minV) / 2;
-    minV = mid - 1.5;
-    maxV = mid + 1.5;
-  }
-
-  document.getElementById('yLabelTop').textContent = maxV.toFixed(1) + '°';
-  document.getElementById('yLabelMid').textContent = ((maxV + minV) / 2).toFixed(1) + '°';
-  document.getElementById('yLabelBot').textContent = minV.toFixed(1) + '°';
-
-  const mapPoints = (arr) => arr.map((v, idx) => {
-    const x = (idx / (MAX_POINTS - 1)) * 500;
-    const clamped = Math.max(minV, Math.min(maxV, v));
-    const y = 165 - ((clamped - minV) / (maxV - minV)) * 150;
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  }).join(' ');
-
-  document.getElementById('lineMax').setAttribute('points', mapPoints(historyMax));
-  document.getElementById('lineDht').setAttribute('points', mapPoints(historyDht));
-  document.getElementById('lineSetpoint').setAttribute('points', mapPoints(historySp));
-}
-
-/* =========================================================
-   UI UPDATE FUNCTIONS
-   ========================================================= */
-function updateConnectionPills(isFb, isEsp, hbVal){
-  const pillFb = document.getElementById('pillFirebase');
-  const txtFb  = document.getElementById('txtFirebase');
-  const pillEsp = document.getElementById('pillEsp32');
-  const txtEsp  = document.getElementById('txtEsp32');
-
-  const sbDotFb = document.getElementById('sbDotFb');
-  const sbTextFb = document.getElementById('sbTextFb');
-  const sbDotEsp = document.getElementById('sbDotEsp');
-  const sbTextEsp = document.getElementById('sbTextEsp');
-
-  if(fbOnline !== isFb){
-    fbOnline = isFb;
-    pillFb.className = 'status-pill ' + (isFb ? 'online' : 'offline');
-    txtFb.textContent = isFb ? 'Firebase: Terhubung' : 'Firebase: Terputus';
-    sbDotFb.className = 'dot ' + (isFb ? 'online' : 'offline');
-    sbTextFb.textContent = isFb ? 'Terhubung' : 'Terputus';
-
-    if(isFb) showToast('Terhubung ke Firebase RTDB', 'success', 2400);
-    else showToast('Koneksi Firebase terputus', 'error', 3400);
-  }
-
-  const effectiveEsp = isFb && isEsp;
-  if(espOnline !== effectiveEsp){
-    espOnline = effectiveEsp;
-    pillEsp.className = 'status-pill ' + (effectiveEsp ? 'online' : 'offline');
-    sbDotEsp.className = 'dot ' + (effectiveEsp ? 'online' : 'offline');
-    sbTextEsp.textContent = effectiveEsp ? 'Online' : 'Offline';
-
-    if(effectiveEsp) showToast('ESP32 Online & mengirim telemetri', 'success', 2400);
-    else if(isFb) showToast('ESP32 tidak merespons (offline)', 'error', 3400);
-  }
-
-  if(effectiveEsp){
-    txtEsp.textContent = hbVal !== undefined ? `ESP32: Online (#${hbVal})` : 'ESP32: Online';
-  }else{
-    txtEsp.textContent = 'ESP32: Offline';
-  }
-}
-
-function setFanSliderVisual(val){
-  const num = Math.max(0, Math.min(100, Number(val) || 0));
-  const slider = document.getElementById('fanSlider');
-  slider.value = num;
-  slider.style.setProperty('--fill', num + '%');
-  document.getElementById('txtFanTarget').textContent = num;
-}
-
-function updateFanActualVisual(actualSpeed, isFault){
-  const speed = Math.max(0, Math.min(100, Number(actualSpeed) || 30));
-  document.getElementById('txtFanActual').textContent = speed;
-  document.getElementById('pillExhaust').textContent = speed + '%';
-
-  const modeTxt = document.getElementById('exhaustModeTxt');
-  if(isFault){
-    modeTxt.textContent = 'Mode darurat fault • 100% maksimal';
-  }else if(Number(document.getElementById('fanSlider').value) < 30){
-    modeTxt.textContent = 'Sirkulasi udara segar • Dikunci min. 30%';
-  }else{
-    modeTxt.textContent = 'Sirkulasi udara segar • Sesuai target web';
-  }
-
-  const dur = speed > 0 ? Math.max(0.25, 3.2 - (speed / 35)) : 0;
-  document.getElementById('fanSvg').style.animationDuration = dur + 's';
-}
-
-/* =========================================================
-   MAIN SYNC LOOP
-   ========================================================= */
-async function syncData(){
-  try{
-    const data = await fbGetAll();
-    if(!data || typeof data !== 'object'){
-      updateConnectionPills(true, false);
-      return;
-    }
-
-    const hb = data.heartbeat;
-    let isEspAlive = false;
-    if(hb !== undefined && hb !== null){
-      if(String(hb) !== String(lastHb)){
-        lastHb = String(hb);
-        lastHbTime = Date.now();
+      if (isOnline) {
+        topPill.className = "pill-status ok";
+        topDot.className = "dot online";
+        topText.textContent = `ESP32: Online (#${lastHeartbeatVal})`;
+        sideDot.className = "dot online";
+        sideText.textContent = "Online";
+      } else {
+        topPill.className = "pill-status err";
+        topDot.className = "dot offline";
+        topText.textContent = "ESP32: Offline";
+        sideDot.className = "dot offline";
+        sideText.textContent = "Offline";
       }
-      isEspAlive = (Date.now() - lastHbTime) < 12000;
-    }else{
-      isEspAlive = typeof data.suhu_thermocouple === 'number';
-    }
-    updateConnectionPills(true, isEspAlive, hb);
+    }, 1000);
 
-    // 1. Setpoint
-    const sp = (typeof data.setpoint_suhu === 'number') ? data.setpoint_suhu : 37.5;
-    document.getElementById('valSetpoint').textContent = sp.toFixed(1);
-    document.getElementById('txtAlarmLimit').textContent = (sp + 3.0).toFixed(1) + '°C';
+    // =========================================================
+    // 5. LISTENER DATA REAL-TIME DARI /inkubator
+    // =========================================================
+    inkubatorRef.on("value", (snapshot) => {
+      const data = snapshot.val();
+      if (!data) return;
 
-    if(document.activeElement.id !== 'inputSetpoint' && typeof data.setpoint_suhu === 'number'){
-      document.getElementById('inputSetpoint').value = sp.toFixed(1);
-    }
-
-    // 2. MAX6675 Thermocouple
-    const tMax = data.suhu_thermocouple;
-    if(typeof tMax === 'number' && !isNaN(tMax)){
-      document.getElementById('valMax').textContent = tMax.toFixed(1);
-      document.getElementById('sbQuickTemp').textContent = tMax.toFixed(1) + ' °C';
-
-      const err = sp - tMax;
-      const sign = err > 0 ? '+' : '';
-      document.getElementById('valErrorPid').textContent = `${sign}${err.toFixed(2)}°C`;
-    }else{
-      document.getElementById('valMax').textContent = '--.-';
-      document.getElementById('sbQuickTemp').textContent = '--.- °C';
-      document.getElementById('valErrorPid').textContent = '--';
-    }
-
-    // 3. PID Output %
-    const pidOut = (typeof data.pid_output === 'number') ? Math.max(0, Math.min(100, data.pid_output)) : 0;
-    document.getElementById('valPidOut').textContent = pidOut.toFixed(1) + '%';
-    document.getElementById('pidBarFill').style.width = pidOut + '%';
-
-    const pidNote = document.getElementById('pidStatusNote');
-    if(pidOut >= 20){
-      const durSec = Math.round(300 * (pidOut / 100));
-      pidNote.innerHTML = `Daya mencukupi (≥ 20%): Heater aktif <b>±${durSec} detik</b> per siklus 5 menit.`;
-    }else{
-      pidNote.innerHTML = `Daya di bawah ambang <b>20%</b>: Heater ditahan OFF untuk keawetan relay.`;
-    }
-
-    // 4. DHT11 Monitoring
-    const tDht = data.suhu_dht;
-    const hDht = data.kelembapan;
-    document.getElementById('valSuhuDht').textContent = (typeof tDht === 'number') ? tDht.toFixed(1) : '--.-';
-    if(typeof hDht === 'number'){
-      document.getElementById('valHumDht').textContent = Math.round(hDht);
-      const adv = document.getElementById('humAdvice');
-      if(hDht < 50) adv.textContent = 'Rendah (< 50%)';
-      else if(hDht > 70) adv.textContent = 'Tinggi (> 70%)';
-      else adv.textContent = 'Ideal (50–70%)';
-    }else{
-      document.getElementById('valHumDht').textContent = '--';
-    }
-
-    // 5. Aktuator: Heater CH1 & Kipas 12V CH2
-    const heaterOn = Boolean(data.status_heater);
-    const fan12vOn = (data.status_fan_12v !== undefined) ? Boolean(data.status_fan_12v) : heaterOn;
-
-    const pillHeater = document.getElementById('pillHeater');
-    pillHeater.textContent = heaterOn ? 'ON' : 'OFF';
-    pillHeater.className = 'state-pill ' + (heaterOn ? 'heat-on' : 'off');
-    document.getElementById('cardHeater').classList.toggle('is-on', heaterOn);
-
-    const pillFan12v = document.getElementById('pillFan12v');
-    pillFan12v.textContent = fan12vOn ? 'ON' : 'OFF';
-    pillFan12v.className = 'state-pill ' + (fan12vOn ? 'fan-on' : 'off');
-    document.getElementById('cardFan12v').classList.toggle('is-fan-on', fan12vOn);
-
-    // 6. Alarm & Fault Latched
-    const alarmOn = Boolean(data.alarm);
-    document.getElementById('faultBanner').classList.toggle('active', alarmOn);
-    const pillSafety = document.getElementById('pillSafetyStatus');
-    const safetyNote = document.getElementById('safetyNoteTxt');
-    if(alarmOn){
-      pillSafety.textContent = 'FAULT / ALARM';
-      pillSafety.className = 'state-pill danger';
-      safetyNote.textContent = 'Failsafe aktif! Pemanas diputus dan exhaust 100%. Reset ESP32 setelah suhu aman.';
-      const now = Date.now();
-      if(!prevAlarmState || now - lastAlarmBeep > 10000){
-        SoundFX.alarm();
-        lastAlarmBeep = now;
+      // Heartbeat ESP32
+      if (typeof data.heartbeat === "number") {
+        if (data.heartbeat !== lastHeartbeatVal) {
+          lastHeartbeatVal = data.heartbeat;
+          lastHeartbeatTimestamp = Date.now();
+        }
       }
-    }else{
-      pillSafety.textContent = 'AMAN';
-      pillSafety.className = 'state-pill fan-on';
-      safetyNote.textContent = 'Proteksi lokal ESP32 aktif memutus pemanas bila suhu berlebih.';
-    }
-    prevAlarmState = alarmOn;
 
-    // 7. Exhaust Fan 5V
-    if(!isDraggingFan && typeof data.speed_kipas === 'number'){
-      setFanSliderVisual(data.speed_kipas);
-    }
-    const actualFan = (typeof data.speed_kipas_aktual === 'number')
-      ? data.speed_kipas_aktual
-      : (alarmOn ? 100 : Math.max(Number(data.speed_kipas || 60), 30));
-    updateFanActualVisual(actualFan, alarmOn);
-
-    // 8. Grafik Tren
-    if(typeof tMax === 'number'){
-      historyMax.push(tMax);
-      historyDht.push(typeof tDht === 'number' ? tDht : tMax);
-      historySp.push(sp);
-      if(historyMax.length > MAX_POINTS){
-        historyMax.shift();
-        historyDht.shift();
-        historySp.shift();
+      // Setpoint Suhu
+      if (typeof data.setpoint_suhu === "number" && !isNaN(data.setpoint_suhu)) {
+        currentSetpoint = data.setpoint_suhu;
+        if (!userEditingSetpoint) {
+          document.getElementById("setpointInput").value = currentSetpoint.toFixed(1);
+        }
       }
-      updateTrendChart();
+
+      const batasOn = currentSetpoint - HISTERESIS;
+      const batasOverheat = currentSetpoint + OVERTEMP_OFFSET;
+
+      document.getElementById("kpiTargetText").textContent = `${currentSetpoint.toFixed(1)}°C`;
+      document.getElementById("kpiOnThreshText").textContent = `<${batasOn.toFixed(1)}°C`;
+      document.getElementById("kpiHistOnText").textContent = `<${batasOn.toFixed(1)}°C`;
+      document.getElementById("kpiHistOffText").textContent = `≥${currentSetpoint.toFixed(1)}°C`;
+      document.getElementById("kpiOverheatText").textContent = `${batasOverheat.toFixed(1)}°C`;
+
+      // Highlight tombol preset setpoint aktif
+      document.querySelectorAll(".preset-row .preset-btn").forEach((btn) => {
+        const val = parseFloat(btn.textContent);
+        btn.classList.toggle("active", Math.abs(val - currentSetpoint) < 0.05);
+      });
+
+      // Suhu Termokopel MAX6675
+      const thermoValid = typeof data.suhu_thermocouple === "number" && !isNaN(data.suhu_thermocouple);
+      if (thermoValid) {
+        document.getElementById("kpiThermoVal").innerHTML = `${data.suhu_thermocouple.toFixed(1)} <span class="unit">°C</span>`;
+        document.getElementById("sideThermoText").textContent = `${data.suhu_thermocouple.toFixed(1)} °C`;
+      } else {
+        document.getElementById("kpiThermoVal").innerHTML = `ERROR <span class="unit">!</span>`;
+        document.getElementById("sideThermoText").textContent = `ERROR`;
+      }
+
+      // Suhu & Kelembapan DHT11
+      const dhtValid = typeof data.suhu_dht === "number" && typeof data.kelembapan === "number";
+      if (dhtValid) {
+        document.getElementById("kpiDhtVal").innerHTML =
+          `${data.suhu_dht.toFixed(1)}<span class="unit">°C</span> / ${Math.round(data.kelembapan)}<span class="unit">%</span>`;
+      } else {
+        document.getElementById("kpiDhtVal").innerHTML = `--.-<span class="unit">°C</span> / --<span class="unit">%</span>`;
+      }
+
+      // Status Heater & Kipas 12V
+      const heaterOn = data.status_heater === true || Number(data.pid_output) >= 50;
+      const fan12On = data.status_fan_12v === true;
+
+      document.getElementById("kpiHeaterOutVal").innerHTML = heaterOn
+        ? `100% <span class="unit">(ON)</span>`
+        : `0% <span class="unit">(OFF)</span>`;
+
+      const actHeater = document.getElementById("actHeaterPill");
+      actHeater.textContent = heaterOn ? "ON" : "OFF";
+      actHeater.className = heaterOn ? "state-pill on" : "state-pill";
+
+      const actFan12 = document.getElementById("actFan12Pill");
+      actFan12.textContent = fan12On ? "ON" : "OFF";
+      actFan12.className = fan12On ? "state-pill on" : "state-pill";
+
+      // Exhaust Fan (Target Web & Aktual ESP32)
+      const targetWeb = typeof data.speed_kipas === "number" ? Math.round(data.speed_kipas) : 60;
+      const aktualEsp = typeof data.speed_kipas_aktual === "number" ? Math.round(data.speed_kipas_aktual) : 30;
+
+      document.getElementById("exhaustTargetDisplay").textContent = targetWeb;
+      document.getElementById("exhaustActualDisplay").textContent = aktualEsp;
+      document.getElementById("actExhaustPill").textContent = `${aktualEsp}%`;
+
+      if (!userEditingExhaust) {
+        document.getElementById("exhaustSlider").value = targetWeb;
+      }
+
+      // Kecepatan animasi ikon kipas
+      const fanBlade = document.getElementById("fanBladeIcon");
+      const dur = Math.max(0.35, 2.6 - (aktualEsp / 100) * 2.1);
+      fanBlade.style.animationDuration = `${dur.toFixed(2)}s`;
+
+      // Keamanan Sistem / Fault Latched
+      const isAlarm = data.alarm === true;
+      const alarmMsg = data.alarm_pesan || "NORMAL";
+      const safetyBadge = document.getElementById("kpiSafetyBadge");
+      const faultBanner = document.getElementById("faultBanner");
+
+      if (isAlarm) {
+        safetyBadge.textContent = `FAULT: ${alarmMsg}`;
+        safetyBadge.className = "safety-badge fault";
+        faultBanner.classList.add("visible");
+        document.getElementById("faultBannerTitle").textContent = `⚠ SISTEM FAULT: ${alarmMsg}`;
+        if (!alarmPreviouslyActive) {
+          playTone(440, 0.35, "sawtooth");
+        }
+      } else {
+        safetyBadge.textContent = "AMAN";
+        safetyBadge.className = "safety-badge";
+        faultBanner.classList.remove("visible");
+      }
+      alarmPreviouslyActive = isAlarm;
+
+      // Tambah data ke grafik jika sensor valid
+      if (thermoValid) {
+        historyThermo.push(data.suhu_thermocouple);
+        historyDht.push(dhtValid ? data.suhu_dht : null);
+        if (historyThermo.length > MAX_SAMPLES) {
+          historyThermo.shift();
+          historyDht.shift();
+        }
+        renderChart();
+      }
+    });
+
+    // =========================================================
+    // 6. KONTROL KIRIM SETPOINT & EXHAUST KE FIREBASE
+    // =========================================================
+    const setpointInputEl = document.getElementById("setpointInput");
+    setpointInputEl.addEventListener("focus", () => { userEditingSetpoint = true; });
+    setpointInputEl.addEventListener("blur", () => {
+      setTimeout(() => { userEditingSetpoint = false; }, 1500);
+    });
+
+    function adjustSetpoint(delta) {
+      userEditingSetpoint = true;
+      let val = parseFloat(setpointInputEl.value) || currentSetpoint;
+      val = Math.min(40.0, Math.max(30.0, Math.round((val + delta) * 10) / 10));
+      setpointInputEl.value = val.toFixed(1);
     }
 
-  }catch(err){
-    console.error(err);
-    updateConnectionPills(false, false);
-  }
-}
-
-/* =========================================================
-   EVENT HANDLERS KONTROL
-   ========================================================= */
-const inputSp = document.getElementById('inputSetpoint');
-
-document.getElementById('btnSpMinus').addEventListener('click', () => {
-  const cur = parseFloat(inputSp.value) || 37.5;
-  inputSp.value = Math.max(30.0, cur - 0.1).toFixed(1);
-  SoundFX.pop(480);
-});
-
-document.getElementById('btnSpPlus').addEventListener('click', () => {
-  const cur = parseFloat(inputSp.value) || 37.5;
-  inputSp.value = Math.min(40.0, cur + 0.1).toFixed(1);
-  SoundFX.pop(600);
-});
-
-document.querySelectorAll('.sp-preset').forEach(btn => {
-  btn.addEventListener('click', () => {
-    inputSp.value = parseFloat(btn.dataset.sp).toFixed(1);
-    SoundFX.pop(580);
-  });
-});
-
-document.getElementById('btnSaveSetpoint').addEventListener('click', async () => {
-  const val = parseFloat(inputSp.value);
-  if(isNaN(val) || val < 30.0 || val > 40.0){
-    showToast('Setpoint harus berada di rentang 30.0°C hingga 40.0°C', 'error');
-    return;
-  }
-  const fixed = Number(val.toFixed(1));
-  try{
-    await fbSet('setpoint_suhu', fixed);
-    SoundFX.chime();
-    showToast(`Setpoint ${fixed.toFixed(1)}°C berhasil disimpan`, 'success');
-    syncData();
-  }catch(e){
-    showToast('Gagal menyimpan setpoint ke Firebase', 'error');
-  }
-});
-
-const fanSlider = document.getElementById('fanSlider');
-fanSlider.addEventListener('input', () => {
-  isDraggingFan = true;
-  setFanSliderVisual(fanSlider.value);
-});
-
-fanSlider.addEventListener('change', async () => {
-  const target = Number(fanSlider.value);
-  try{
-    await fbSet('speed_kipas', target);
-    SoundFX.pop(640);
-    showToast(`Target Exhaust Fan diatur ke ${target}%`, 'info');
-  }catch(e){
-    showToast('Gagal mengirim kecepatan kipas', 'error');
-  }
-  setTimeout(() => { isDraggingFan = false; }, 1500);
-});
-
-document.querySelectorAll('.fan-preset').forEach(btn => {
-  btn.addEventListener('click', async () => {
-    const target = Number(btn.dataset.fan);
-    isDraggingFan = true;
-    setFanSliderVisual(target);
-    try{
-      await fbSet('speed_kipas', target);
-      SoundFX.chime();
-      showToast(`Target Exhaust Fan diatur ke ${target}%`, 'info');
-    }catch(e){
-      showToast('Gagal mengirim kecepatan kipas', 'error');
+    function setPresetTemp(val) {
+      userEditingSetpoint = true;
+      setpointInputEl.value = val.toFixed(1);
+      saveSetpoint();
     }
-    setTimeout(() => { isDraggingFan = false; }, 1500);
-  });
-});
 
-setFanSliderVisual(60);
-syncData();
-setInterval(syncData, 2500);
-</script>
+    function saveSetpoint() {
+      let val = parseFloat(setpointInputEl.value);
+      if (isNaN(val) || val < 30.0 || val > 40.0) {
+        showToast("Setpoint harus antara 30.0°C hingga 40.0°C");
+        return;
+      }
+      val = Math.round(val * 10) / 10;
+      setpointInputEl.value = val.toFixed(1);
+
+      db.ref("/inkubator/setpoint_suhu").set(val)
+        .then(() => {
+          userEditingSetpoint = false;
+          playTone(780, 0.12);
+          showToast(`Target suhu ${val.toFixed(1)}°C dikirim ke ESP32`);
+        })
+        .catch(() => showToast("Gagal mengirim setpoint ke Firebase"));
+    }
+
+    function onExhaustSliderInput(val) {
+      userEditingExhaust = true;
+      document.getElementById("exhaustTargetDisplay").textContent = val;
+    }
+
+    function setExhaustSpeed(val) {
+      userEditingExhaust = true;
+      document.getElementById("exhaustSlider").value = val;
+      document.getElementById("exhaustTargetDisplay").textContent = val;
+      saveExhaustSpeed();
+    }
+
+    function saveExhaustSpeed() {
+      const val = parseInt(document.getElementById("exhaustSlider").value, 10);
+      db.ref("/inkubator/speed_kipas").set(val)
+        .then(() => {
+          userEditingExhaust = false;
+          playTone(720, 0.12);
+          showToast(`Target exhaust ${val}% dikirim ke ESP32`);
+        })
+        .catch(() => showToast("Gagal mengirim kecepatan exhaust"));
+    }
+
+    // =========================================================
+    // 7. RENDER GRAFIK SVG REAL-TIME
+    // =========================================================
+    function renderChart() {
+      const svg = document.getElementById("tempChartSvg");
+      const chip = document.getElementById("chartSampleChip");
+      const n = historyThermo.length;
+      chip.textContent = `${n} sampel terakhir`;
+
+      if (n === 0) {
+        svg.innerHTML = `<text x="280" y="95" text-anchor="middle" fill="var(--text-muted)" font-size="13">Menunggu data sensor dari ESP32...</text>`;
+        return;
+      }
+
+      const W = 560, H = 185;
+      const padL = 42, padR = 14, padT = 14, padB = 20;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const batasOn = currentSetpoint - HISTERESIS;
+      const validValues = [
+        ...historyThermo,
+        ...historyDht.filter(v => v !== null),
+        currentSetpoint,
+        batasOn
+      ];
+
+      let minY = Math.min(...validValues) - 0.5;
+      let maxY = Math.max(...validValues) + 0.5;
+      if (maxY - minY < 1.5) {
+        const mid = (maxY + minY) / 2;
+        minY = mid - 0.8;
+        maxY = mid + 0.8;
+      }
+
+      const getX = (i) => padL + (n === 1 ? plotW / 2 : (i / (n - 1)) * plotW);
+      const getY = (val) => padT + ((maxY - val) / (maxY - minY)) * plotH;
+
+      const yTop = getY(maxY);
+      const yMid = getY((maxY + minY) / 2);
+      const yBot = getY(minY);
+      const ySet = getY(currentSetpoint);
+      const yOn = getY(batasOn);
+
+      let svgHtml = `
+        <!-- Grid Y -->
+        <line x1="${padL}" y1="${yTop}" x2="${W - padR}" y2="${yTop}" stroke="var(--border-color)" stroke-dasharray="3 3"/>
+        <line x1="${padL}" y1="${yMid}" x2="${W - padR}" y2="${yMid}" stroke="var(--border-color)" stroke-dasharray="3 3"/>
+        <line x1="${padL}" y1="${yBot}" x2="${W - padR}" y2="${yBot}" stroke="var(--border-color)" stroke-dasharray="3 3"/>
+
+        <text x="${padL - 6}" y="${yTop + 4}" text-anchor="end" fill="var(--text-muted)" font-size="10">${maxY.toFixed(1)}°</text>
+        <text x="${padL - 6}" y="${yMid + 4}" text-anchor="end" fill="var(--text-muted)" font-size="10">${((maxY + minY) / 2).toFixed(1)}°</text>
+        <text x="${padL - 6}" y="${yBot + 4}" text-anchor="end" fill="var(--text-muted)" font-size="10">${minY.toFixed(1)}°</text>
+
+        <!-- Garis Setpoint (OFF) -->
+        <line x1="${padL}" y1="${ySet}" x2="${W - padR}" y2="${ySet}" stroke="#e67e22" stroke-width="1.5" stroke-dasharray="5 4"/>
+        <!-- Garis Ambang Histeresis (ON) -->
+        <line x1="${padL}" y1="${yOn}" x2="${W - padR}" y2="${yOn}" stroke="#27ae60" stroke-width="1.2" stroke-dasharray="3 4"/>
+      `;
+
+      // Kurva DHT11
+      const dhtPoints = historyDht
+        .map((v, i) => (v !== null ? `${getX(i).toFixed(1)},${getY(v).toFixed(1)}` : null))
+        .filter(Boolean);
+      if (dhtPoints.length > 1) {
+        svgHtml += `<polyline fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${dhtPoints.join(" ")}"/>`;
+      }
+
+      // Kurva MAX6675
+      const thermoPoints = historyThermo.map((v, i) => `${getX(i).toFixed(1)},${getY(v).toFixed(1)}`);
+      if (thermoPoints.length > 1) {
+        svgHtml += `<polyline fill="none" stroke="#a84a67" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${thermoPoints.join(" ")}"/>`;
+      }
+
+      // Titik sampel terbaru
+      const lastX = getX(n - 1);
+      const lastY = getY(historyThermo[n - 1]);
+      svgHtml += `<circle cx="${lastX}" cy="${lastY}" r="4" fill="#a84a67" stroke="var(--bg-surface)" stroke-width="1.5"/>`;
+
+      svg.innerHTML = svgHtml;
+    }
+
+    renderChart();
+  </script>
 </body>
 </html>
