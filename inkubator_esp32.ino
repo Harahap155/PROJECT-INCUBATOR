@@ -1,256 +1,234 @@
-/*
-  =====================================================================
-  SISTEM KENDALI SUHU INKUBATOR TELUR - ESP32
-  FINAL REVISION - PID CLOSED LOOP
-  Arduino-ESP32 Core 3.x
-  =====================================================================
-
-  KOMPONEN DAN PIN:
-
-  DHT11                 -> GPIO 4 (monitoring)
-  MAX6675 SCK           -> GPIO 18
-  MAX6675 CS            -> GPIO 5
-  MAX6675 SO            -> GPIO 19
-  LCD SDA               -> GPIO 21
-  LCD SCL               -> GPIO 22
-  Relay CH1 Heater      -> GPIO 26
-  Relay CH2 Kipas 12V   -> GPIO 25
-  L298N ENA              -> GPIO 32
-  L298N IN1              -> GPIO 33
-  L298N IN2              -> GPIO 14
-
-  KENDALI:
-  - MAX6675 sebagai feedback utama PID.
-  - DHT11 untuk monitoring suhu dan kelembapan.
-  - PID mengatur heater melalui time-proportional control.
-  - Relay CH2 mengikuti status heater.
-  - Exhaust fan 5V menggunakan PWM.
-  - Exhaust fan 0% saat suhu di bawah 40°C.
-  - Exhaust fan otomatis 100% saat suhu mencapai 40°C.
-  - Kecepatan exhaust tidak diatur manual dari website.
-  - Firebase untuk setpoint dan monitoring.
-
-  RELAY:
-  Active LOW (LOW = ON).
-
-  PERHATIAN:
-  Isi kembali 4 konfigurasi Wi-Fi/Firebase pada bagian konfigurasi.
-  Setpoint tidak boleh sama dengan batas overheat; jika setpoint 40°C
-  dan batas overheat 40°C, proteksi akan mematikan heater saat target.
-  Parameter PID harus dituning melalui pengujian.
-  Relay mekanis tidak cocok untuk switching cepat.
-  Proteksi suhu independen tetap wajib dipasang.
-  =====================================================================
-*/
-
 #include <WiFi.h>
-#include <DHT.h>
 #include <Wire.h>
+#include <DHT.h>
 #include <LiquidCrystal_I2C.h>
 #include <max6675.h>
 #include <FirebaseESP32.h>
 #include <math.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <string.h>
 
 // =====================================================
-// 1. KONFIGURASI WIFI
+// 1. WIFI DAN FIREBASE
 // =====================================================
 
-// Isi dengan konfigurasi Wi-Fi milikmu.
-#define WIFI_SSID     "Cah Ndeso"
-#define WIFI_PASSWORD "putuneeyangsuro131"
+#define WIFI_SSID       "Cah Ndeso"
+#define WIFI_PASSWORD   "putuneeyangsuro131"
 
-// =====================================================
-// 2. KONFIGURASI FIREBASE
-// =====================================================
-
-// Isi dengan konfigurasi Firebase milikmu.
+// Tanpa "https://"  ->  contoh: "project-xxxx-default-rtdb.firebaseio.com"
 #define FIREBASE_HOST "https://project-incubator-e66a2-default-rtdb.firebaseio.com/"
 #define FIREBASE_AUTH "oLOMh7rY9SjMC03w7gmjrcBf7dHxUPs5faTkVd40"
 
-FirebaseData firebaseData;
-FirebaseConfig firebaseConfig;
-FirebaseAuth firebaseAuth;
+#define PATH_ROOT          "/inkubator"
+#define PATH_SETPOINT      "/inkubator/setpoint_suhu"   // ditulis website
+#define PATH_TARGET_KIPAS  "/inkubator/speed_kipas"     // ditulis website (slider 0-100)
+#define KEY_KIPAS_AKTUAL   "speed_kipas_aktual"         // ditulis ESP32
 
 // =====================================================
-// 3. PIN
+// 2. KONFIGURASI PIN ESP32
 // =====================================================
 
-#define PIN_DHT       4
+// DHT11
+#define PIN_DHT 4
+#define DHT_TYPE DHT11
 
-#define PIN_MAX_SCK   18
-#define PIN_MAX_CS    5
-#define PIN_MAX_SO    19
+// MAX6675
+#define PIN_SCK 18
+#define PIN_CS  5
+#define PIN_SO  19
 
-#define PIN_RELAY     26
-#define PIN_RELAY2    25
+// LCD I2C
+#define PIN_SDA 21
+#define PIN_SCL 22
 
-#define PIN_ENA       32
-#define PIN_IN1       33
-#define PIN_IN2       14
+// Relay
+#define PIN_RELAY_HEATER 26
+#define PIN_RELAY_FAN12V 25
 
-#define PIN_SDA_LCD   21
-#define PIN_SCL_LCD   22
-
-// =====================================================
-// 4. RELAY ACTIVE LOW
-// =====================================================
-
-const bool RELAY_ACTIVE_LOW = true;
-
-const int RELAY_ON =
-  RELAY_ACTIVE_LOW ? LOW : HIGH;
-
-const int RELAY_OFF =
-  RELAY_ACTIVE_LOW ? HIGH : LOW;
+// L298N - Exhaust fan
+#define PIN_ENA 32
+#define PIN_IN1 33
+#define PIN_IN2 14
 
 // =====================================================
-// 5. SENSOR DAN LCD
+// 3. OBJEK MODUL
 // =====================================================
 
-DHT dht(PIN_DHT, DHT11);
+DHT dht(PIN_DHT, DHT_TYPE);
 
-MAX6675 thermocouple(
-  PIN_MAX_SCK,
-  PIN_MAX_CS,
-  PIN_MAX_SO
-);
+MAX6675 thermocouple(PIN_SCK, PIN_CS, PIN_SO);
 
 LiquidCrystal_I2C lcd(0x27, 16, 2);
 
+FirebaseData fbdo;
+FirebaseAuth auth;
+FirebaseConfig config;
+
 // =====================================================
-// 6. SETPOINT
+// 4. KONFIGURASI RELAY ACTIVE LOW
 // =====================================================
 
+const int RELAY_ON = LOW;
+const int RELAY_OFF = HIGH;
+
+// =====================================================
+// 5. SETPOINT DAN BATAS SUHU
+// =====================================================
+
+// Nilai awal; selanjutnya diatur dari website
 float setpointSuhu = 37.5;
 
 const float SETPOINT_MIN = 30.0;
 const float SETPOINT_MAX = 40.0;
 
-// Batas proteksi tetap 40°C sesuai permintaan.
-const float BATAS_OVERHEAT = 40.0;
+// Pita histeresis (di bawah setpoint).
+// Contoh setpoint 37.5 dan histeresis 0.5:
+//   heater ON  saat suhu <  37.0
+//   heater OFF saat suhu >= 37.5
+// Makin kecil = suhu makin rapat ke setpoint tetapi relay makin sering berpindah.
+const float HISTERESIS = 0.5;
+
+// Batas over temperature = Setpoint + 3.0 C
+const float OVERTEMP_OFFSET = 3.0;
+
+// Over temperature baru dikunci setelah terbaca N kali berturut-turut
+const uint8_t OVERTEMP_CONFIRM_COUNT = 2;
+
+// Fault sensor dikunci setelah N kali gagal baca berturut-turut
+const uint8_t SENSOR_FAIL_LIMIT = 3;
+
+// Rentang valid pembacaan termokopel.
+// Batas bawah 5 C: pembacaan 0.00 persis biasanya berarti kabel SO/CS MAX6675 lepas.
+const float TEMP_MIN_VALID = 5.0;
+const float TEMP_MAX_VALID = 100.0;
 
 // =====================================================
-// 7. PARAMETER PID
+// 6. KENDALI HEATER ON/OFF
 // =====================================================
 
-// Parameter awal untuk proses tuning.
-// Bukan hasil tuning final.
+// Waktu minimum ON/OFF relay (pelindung relay mekanis)
+const unsigned long MIN_RELAY_STATE_MS = 5000;
 
-float Kp = 15.0;
-float Ki = 0.02;
-float Kd = 30.0;
-
-float errorPID = 0.0;
-float integralPID = 0.0;
-float derivativePID = 0.0;
-
-float pidOutput = 0.0;
-
-float previousTemperature = 0.0;
-
-const unsigned long INTERVAL_PID = 2000;
-
-unsigned long lastPIDCalculation = 0;
-
-// =====================================================
-// 8. TIME PROPORTIONAL CONTROL
-// =====================================================
-
-// Jendela kendali 5 menit.
-const unsigned long PID_WINDOW_MS = 300000;
-
-// Batas minimum perubahan status relay.
-const unsigned long MIN_RELAY_STATE_MS = 60000;
-
-// Output minimum heater.
-const float MIN_PID_OUTPUT = 20.0;
-
-unsigned long windowStart = 0;
 unsigned long lastRelayChange = 0;
 
-unsigned long heaterOnDuration = 0;
-
-float pidOutputWindow = 0.0;
-
-// =====================================================
-// 9. DATA SENSOR
-// =====================================================
-
-float suhuDHT = NAN;
-float humDHT = NAN;
-float suhuMax = NAN;
-
-float gSuhuDHT = NAN;
-float gHumDHT = NAN;
-float gSuhuMax = NAN;
-
-bool dhtValid = false;
-bool maxValid = false;
-
-int maxGagalBerturut = 0;
-int dhtGagalBerturut = 0;
-
-const int MAX_GAGAL_MAKS = 3;
-const int DHT_GAGAL_MAKS = 5;
-
-const float MAX_TEMP_MIN_VALID = 0.0;
-const float MAX_TEMP_MAX_VALID = 500.0;
-
-// =====================================================
-// 10. STATUS SISTEM
-// =====================================================
-
 bool statusHeater = false;
-bool statusAlarm = false;
+bool statusFan12V = false;
 
-bool faultLatched = false;
-
-int heartbeatCounter = 0;
+// Dikirim ke Firebase sebagai "pid_output" (100 = heater ON, 0 = OFF)
+float outputHeater = 0.0;
 
 // =====================================================
-// 11. KIPAS EXHAUST
+// 7. INTERVAL
 // =====================================================
 
-// Kecepatan aktual exhaust hanya 0% atau 100%.
-int speedKipasAktual = 0;
+const unsigned long SENSOR_INTERVAL = 2000;
+const unsigned long LCD_INTERVAL = 1000;
 
-const int PWM_FREQ = 1000;
-const int PWM_RES = 8;
+// Website menganggap ESP32 OFFLINE bila heartbeat tidak berubah lebih dari
+// 12 detik, jadi interval ini harus jauh di bawah 12 detik.
+const unsigned long FIREBASE_INTERVAL = 4000;
+
+// Jeda sebelum mencoba Firebase lagi setelah gagal
+const unsigned long FIREBASE_JEDA_GAGAL = 20000;
+
+// Data DHT11 yang gagal dibaca tetap dipakai sampai selama ini
+const unsigned long DHT_BASI_MS = 30000;
+
+unsigned long lastSensorTime = 0;
+unsigned long lastLCDTime = 0;
+unsigned long lastFirebaseTime = 0;
+unsigned long lastWiFiAttempt = 0;
+
+bool firebaseDitunda = false;
+unsigned long firebaseTundaMulai = 0;
+
+// =====================================================
+// 8. VARIABEL SENSOR
+// =====================================================
+
+float suhuThermocouple = NAN;
+float suhuDHT = NAN;
+float kelembapan = NAN;
+
+bool sensorThermocoupleValid = false;
+bool sensorDHTValid = false;
+
+bool dhtPernahValid = false;
+unsigned long waktuDHTValid = 0;
+
+// =====================================================
+// 9. KONFIGURASI EXHAUST FAN (KONTROL WEB + OTOMATIS)
+// =====================================================
+
+const int PWM_FREQ = 5000;       // coba 1000 jika kipas berdengung / sulit berputar
+const int PWM_RESOLUTION = 8;
+
+const int EXHAUST_MIN_PERCENT = 30;      // batas bawah dikunci firmware
+const int EXHAUST_MAX_PERCENT = 100;     // fault / over temperature
+const int EXHAUST_DEFAULT_PERCENT = 60;  // dipakai sebelum nilai dari web terbaca
+
+// Duty PWM fisik (%) saat kecepatan = EXHAUST_MIN_PERCENT.
+// Jika kipas tidak mau berputar di 30%, naikkan nilai ini (mis. 45-60).
+const int EXHAUST_MIN_DUTY_PERCENT = 30;
+
+// Dorongan awal 100% supaya kipas mau mulai berputar
+const unsigned long EXHAUST_KICK_MS = 1500;
+
+int targetKipasWeb = EXHAUST_DEFAULT_PERCENT;   // dari /inkubator/speed_kipas
+int speedKipasAktual = 0;                       // yang benar-benar dijalankan (30-100)
 
 bool pwmReady = false;
 
-// =====================================================
-// 12. INTERVAL
-// =====================================================
-
-unsigned long lastSensorRead = 0;
-unsigned long lastFirebaseSync = 0;
-
-const unsigned long INTERVAL_SENSOR = 2000;
-const unsigned long INTERVAL_FIREBASE = 3000;
+int dutyTerakhir = 0;
+bool kickAktif = false;
+unsigned long kickMulai = 0;
 
 // =====================================================
-// 13. DEKLARASI FUNGSI
+// 10. STATUS SISTEM DAN PENGAMAN
 // =====================================================
 
-void bacaSensor();
-void hitungPID();
-void kontrolHeaterPID();
+// Jika terjadi kegagalan sensor utama (3x berturut-turut) atau suhu berlebih,
+// sistem mengunci heater OFF dan exhaust 100% sampai ESP32 di-reset.
+bool faultLatched = false;
+
+const char *statusAlarm = "NORMAL";
+
+uint8_t sensorFailCount = 0;   // gagal baca termokopel berturut-turut
+uint8_t overTempCount = 0;     // pembacaan berturut-turut >= batas over temperature
+
+unsigned long heartbeatCounter = 0;
+
+// true = setpoint di Firebase kosong / di luar rentang -> tulis balik setpoint aktif
+bool perluSinkronSetpoint = false;
+
+// =====================================================
+// 11. DEKLARASI FUNGSI
+// =====================================================
+
 void kontrolExhaust();
 
-void ubahStatusHeater(bool kondisi);
-void matikanHeater();
-void aktifkanFault(const char* alasan);
-
-void bacaPengaturanFirebase();
-void kirimDataFirebase();
-void sinkronFirebase();
-
-void tampilkanLCD(float suhu, float hum, bool alarm);
-
 // =====================================================
-// 14. STATUS HEATER DAN RELAY CH2
+// 12. FUNGSI RELAY
 // =====================================================
+
+void tulisRelay(int pin, bool kondisi) {
+  digitalWrite(pin, kondisi ? RELAY_ON : RELAY_OFF);
+}
+
+void matikanSemuaHeater() {
+
+  if (statusHeater) {
+    lastRelayChange = millis();
+  }
+
+  statusHeater = false;
+  statusFan12V = false;
+  outputHeater = 0;
+
+  tulisRelay(PIN_RELAY_HEATER, false);
+  tulisRelay(PIN_RELAY_FAN12V, false);
+}
 
 void ubahStatusHeater(bool kondisi) {
 
@@ -259,738 +237,667 @@ void ubahStatusHeater(bool kondisi) {
   }
 
   statusHeater = kondisi;
+  statusFan12V = kondisi;
+  outputHeater = kondisi ? 100.0 : 0.0;
 
-  digitalWrite(
-    PIN_RELAY,
-    kondisi ? RELAY_ON : RELAY_OFF
-  );
-
-  // Relay CH2 mengikuti heater.
-  digitalWrite(
-    PIN_RELAY2,
-    kondisi ? RELAY_ON : RELAY_OFF
-  );
+  tulisRelay(PIN_RELAY_HEATER, kondisi);
+  tulisRelay(PIN_RELAY_FAN12V, kondisi);
 
   lastRelayChange = millis();
 
-  Serial.print("Heater CH1: ");
+  Serial.print("Heater: ");
   Serial.println(kondisi ? "ON" : "OFF");
 
-  Serial.print("Kipas 12V CH2: ");
+  Serial.print("Kipas Intex 12V: ");
   Serial.println(kondisi ? "ON" : "OFF");
 }
 
-void matikanHeater() {
+// =====================================================
+// 13. FUNGSI PENGAMAN
+// =====================================================
 
-  statusHeater = false;
-
-  digitalWrite(PIN_RELAY, RELAY_OFF);
-  digitalWrite(PIN_RELAY2, RELAY_OFF);
-
-  lastRelayChange = millis();
+float batasOverTemp() {
+  return setpointSuhu + OVERTEMP_OFFSET;
 }
 
-// =====================================================
-// 15. FAULT SYSTEM
-// =====================================================
+// true = heater harus OFF dan exhaust harus 100%
+bool kondisiDarurat() {
+  return faultLatched || sensorFailCount > 0 || overTempCount > 0;
+}
 
-void aktifkanFault(const char* alasan) {
+void aktifkanFault(const char *alasan) {
+
+  faultLatched = true;
+  statusAlarm = alasan;
+
+  // Heater harus OFF segera
+  matikanSemuaHeater();
+
+  // Exhaust 100% sebagai pendinginan darurat
+  kontrolExhaust();
+
+  Serial.println("!!! SISTEM FAULT !!!");
+  Serial.println(alasan);
+}
+
+// Dipanggil tepat setelah setiap pembacaan sensor baru
+void evaluasiKeselamatan() {
 
   if (faultLatched) {
     return;
   }
 
-  faultLatched = true;
-  statusAlarm = true;
+  // 1) Termokopel gagal dibaca
+  if (!sensorThermocoupleValid) {
 
-  // Heater langsung OFF.
-  matikanHeater();
+    overTempCount = 0;
 
-  // Exhaust maksimum saat fault.
-  if (pwmReady) {
-    ledcWrite(PIN_ENA, 255);
-    speedKipasAktual = 100;
+    if (sensorFailCount < 255) {
+      sensorFailCount++;
+    }
+
+    Serial.print("Termokopel gagal dibaca: ");
+    Serial.print(sensorFailCount);
+    Serial.print("/");
+    Serial.println(SENSOR_FAIL_LIMIT);
+
+    if (sensorFailCount >= SENSOR_FAIL_LIMIT) {
+      aktifkanFault("SENSOR THERMOCOUPLE ERROR");
+    }
+
+    return;
   }
 
-  // Reset integral PID.
-  integralPID = 0.0;
-  pidOutput = 0.0;
+  sensorFailCount = 0;
 
-  Serial.println();
-  Serial.println("================================");
-  Serial.println("SISTEM FAULT");
-  Serial.println(alasan);
-  Serial.println("HEATER OFF");
-  Serial.println("EXHAUST 100%");
-  Serial.println("================================");
+  // 2) Over temperature: Setpoint + 3.0 C
+  if (suhuThermocouple >= batasOverTemp()) {
+
+    if (overTempCount < 255) {
+      overTempCount++;
+    }
+
+    if (overTempCount >= OVERTEMP_CONFIRM_COUNT) {
+      aktifkanFault("OVER TEMPERATURE");
+    }
+
+  } else {
+    overTempCount = 0;
+  }
 }
 
 // =====================================================
-// 16. PEMBACAAN SENSOR
+// 14. PEMBACAAN SENSOR
 // =====================================================
 
 void bacaSensor() {
 
-  suhuMax = thermocouple.readCelsius();
+  // Sensor utama (umpan balik kendali)
+  float suhu = thermocouple.readCelsius();
 
-  maxValid =
-    !isnan(suhuMax) &&
-    suhuMax >= MAX_TEMP_MIN_VALID &&
-    suhuMax <= MAX_TEMP_MAX_VALID;
+  suhuThermocouple = suhu;
 
-  if (maxValid) {
-    maxGagalBerturut = 0;
-  } else {
-    maxGagalBerturut++;
+  sensorThermocoupleValid =
+    !isnan(suhu) &&
+    suhu >= TEMP_MIN_VALID &&
+    suhu <= TEMP_MAX_VALID;
+
+  // DHT11 untuk monitoring
+  float suhuBaru = dht.readTemperature();
+  float lembapBaru = dht.readHumidity();
+
+  if (
+    !isnan(suhuBaru) &&
+    !isnan(lembapBaru) &&
+    lembapBaru >= 0 &&
+    lembapBaru <= 100
+  ) {
+    suhuDHT = suhuBaru;
+    kelembapan = lembapBaru;
+    waktuDHTValid = millis();
+    dhtPernahValid = true;
   }
 
-  // DHT11 hanya untuk monitoring.
-  suhuDHT = dht.readTemperature();
-  humDHT = dht.readHumidity();
-
-  dhtValid =
-    !isnan(suhuDHT) &&
-    !isnan(humDHT) &&
-    humDHT >= 0.0 &&
-    humDHT <= 100.0;
-
-  if (dhtValid) {
-    dhtGagalBerturut = 0;
-  } else {
-    dhtGagalBerturut++;
-  }
-
-  gSuhuDHT = suhuDHT;
-  gHumDHT = humDHT;
-  gSuhuMax = suhuMax;
+  sensorDHTValid =
+    dhtPernahValid &&
+    (millis() - waktuDHTValid < DHT_BASI_MS);
 }
 
 // =====================================================
-// 17. PERHITUNGAN PID
+// 15. KENDALI HEATER ON/OFF (CLOSED LOOP)
 // =====================================================
 
-void hitungPID() {
+void kontrolHeaterOnOff() {
 
-  unsigned long now = millis();
-
-  if (now - lastPIDCalculation < INTERVAL_PID) {
+  // Fault terkunci / sensor gagal baca / suhu mencurigakan: heater OFF
+  if (kondisiDarurat() || !sensorThermocoupleValid) {
+    matikanSemuaHeater();
     return;
   }
 
-  float dt =
-    (now - lastPIDCalculation) / 1000.0;
+  unsigned long sekarang = millis();
 
-  lastPIDCalculation = now;
+  bool permintaanHeater = statusHeater;   // default: pertahankan kondisi
 
-  if (!maxValid || faultLatched || dt <= 0.0) {
-    pidOutput = 0.0;
-    return;
+  if (suhuThermocouple < setpointSuhu - HISTERESIS) {
+    permintaanHeater = true;
+  } else if (suhuThermocouple >= setpointSuhu) {
+    permintaanHeater = false;
   }
 
-  // Error PID.
-  errorPID = setpointSuhu - suhuMax;
-
-  // Derivative on measurement.
-  float perubahanSuhu =
-    (suhuMax - previousTemperature) / dt;
-
-  derivativePID = -Kd * perubahanSuhu;
-
-  // Integral sementara.
-  float kandidatIntegral =
-    integralPID + Ki * errorPID * dt;
-
-  kandidatIntegral = constrain(
-    kandidatIntegral,
-    -100.0,
-    100.0
-  );
-
-  float outputSementara =
-    Kp * errorPID +
-    kandidatIntegral +
-    derivativePID;
-
-  // Anti-windup.
-  if (!(
-    (outputSementara > 100.0 && errorPID > 0.0) ||
-    (outputSementara < 0.0 && errorPID < 0.0)
-  )) {
-
-    integralPID = kandidatIntegral;
-  }
-
-  // Output PID.
-  pidOutput =
-    Kp * errorPID +
-    integralPID +
-    derivativePID;
-
-  pidOutput = constrain(
-    pidOutput,
-    0.0,
-    100.0
-  );
-
-  previousTemperature = suhuMax;
-
-  Serial.print("Error PID: ");
-  Serial.println(errorPID);
-
-  Serial.print("Output PID: ");
-  Serial.print(pidOutput);
-  Serial.println("%");
-}
-
-// =====================================================
-// 18. KENDALI HEATER PID
-// =====================================================
-
-void kontrolHeaterPID() {
-
-  if (faultLatched) {
-    matikanHeater();
-    return;
-  }
-
-  if (!maxValid) {
-    if (maxGagalBerturut >= MAX_GAGAL_MAKS) {
-      aktifkanFault("MAX6675 ERROR");
-    }
-    return;
-  }
-
-  // Proteksi overtemperature.
-  if (suhuMax >= BATAS_OVERHEAT) {
-    aktifkanFault("OVER TEMPERATURE");
-    return;
-  }
-
-  unsigned long now = millis();
-
-  // Perbarui jendela waktu.
-  if (now - windowStart >= PID_WINDOW_MS) {
-
-    windowStart = now;
-
-    pidOutputWindow = pidOutput;
-
-    if (pidOutputWindow < MIN_PID_OUTPUT) {
-
-      heaterOnDuration = 0;
-
-    } else {
-
-      heaterOnDuration =
-        (unsigned long)(
-          PID_WINDOW_MS *
-          pidOutputWindow / 100.0
-        );
-    }
-
-    Serial.print("PID window: ");
-    Serial.print(pidOutputWindow);
-    Serial.println("%");
-  }
-
-  unsigned long waktuWindow =
-    now - windowStart;
-
-  bool permintaanHeater =
-    waktuWindow < heaterOnDuration;
-
-  // Batas minimum waktu relay.
+  // Menghormati waktu minimum perpindahan relay
   if (permintaanHeater != statusHeater) {
 
-    if (
-      now - lastRelayChange >= MIN_RELAY_STATE_MS
-    ) {
+    if (sekarang - lastRelayChange >= MIN_RELAY_STATE_MS) {
       ubahStatusHeater(permintaanHeater);
     }
   }
 }
 
 // =====================================================
-// 19. KENDALI EXHAUST FAN 5V
+// 16. KENDALI EXHAUST FAN (SLIDER WEB + FAILSAFE)
 // =====================================================
+
+int hitungKecepatanExhaust() {
+
+  // Fault / over temperature / sensor error -> 100%
+  if (kondisiDarurat()) {
+    return EXHAUST_MAX_PERCENT;
+  }
+
+  // Normal -> ikuti slider web, minimal 30%
+  int kecepatan = constrain(targetKipasWeb, 0, 100);
+
+  if (kecepatan < EXHAUST_MIN_PERCENT) {
+    kecepatan = EXHAUST_MIN_PERCENT;
+  }
+
+  return kecepatan;
+}
 
 void kontrolExhaust() {
 
-  // Jika PWM gagal disiapkan, jangan mengaku kipas sedang bekerja.
   if (!pwmReady) {
-    speedKipasAktual = 0;
     return;
   }
 
-  // Proteksi bekerja independen dari PID dan Firebase.
-  // Normal: 0%. Overheat/fault/sensor MAX6675 tidak valid: 100%.
-  const bool kondisiDarurat =
-    faultLatched ||
-    !maxValid ||
-    (isfinite(suhuMax) && suhuMax >= BATAS_OVERHEAT);
+  unsigned long sekarang = millis();
 
-  const int speedTarget = kondisiDarurat ? 100 : 0;
-  speedKipasAktual = speedTarget;
+  int kecepatan = hitungKecepatanExhaust();
 
-  // Arah putaran tetap. Jika kipas berputar terbalik,
-  // tukar HIGH/LOW ini atau polaritas kabel motor.
+  speedKipasAktual = kecepatan;
+
+  // Skala web (30-100) -> duty PWM fisik
+  int duty = map(
+    kecepatan,
+    EXHAUST_MIN_PERCENT,
+    EXHAUST_MAX_PERCENT,
+    EXHAUST_MIN_DUTY_PERCENT,
+    100
+  );
+
+  duty = constrain(duty, 0, 100);
+
+  // Kick-start: setiap duty dinaikkan, beri 100% sebentar
+  if (duty > dutyTerakhir && duty < 100) {
+    kickAktif = true;
+    kickMulai = sekarang;
+  }
+
+  dutyTerakhir = duty;
+
+  if (kickAktif && (sekarang - kickMulai >= EXHAUST_KICK_MS)) {
+    kickAktif = false;
+  }
+
+  int dutyKeluar = kickAktif ? 100 : duty;
+
+  // Arah putaran motor
   digitalWrite(PIN_IN1, HIGH);
   digitalWrite(PIN_IN2, LOW);
 
-  // PWM 8-bit: 0 = mati, 255 = duty cycle 100%.
-  const uint32_t pwmValue = (speedTarget * 255UL) / 100UL;
-  ledcWrite(PIN_ENA, pwmValue);
+  ledcWrite(PIN_ENA, map(dutyKeluar, 0, 100, 0, 255));
 }
 
 // =====================================================
-// 20. BACA PENGATURAN FIREBASE
+// 17. WIFI
 // =====================================================
 
-void bacaPengaturanFirebase() {
+void mulaiWiFi() {
 
-  if (
-    WiFi.status() != WL_CONNECTED ||
-    !Firebase.ready()
-  ) {
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+
+  lastWiFiAttempt = millis();
+
+  Serial.println("Menghubungkan WiFi...");
+}
+
+void periksaWiFi() {
+
+  if (WiFi.status() == WL_CONNECTED) {
     return;
   }
 
-  // Setpoint website.
-  if (
-    Firebase.getFloat(
-      firebaseData,
-      "/inkubator/setpoint_suhu"
-    )
-  ) {
+  if (millis() - lastWiFiAttempt >= 15000) {
 
-    float nilai = firebaseData.floatData();
+    lastWiFiAttempt = millis();
 
-    if (
-      isfinite(nilai) &&
-      nilai >= SETPOINT_MIN &&
-      nilai <= SETPOINT_MAX
-    ) {
-      setpointSuhu = nilai;
-    }
+    WiFi.reconnect();
+
+    Serial.println("Mencoba menghubungkan WiFi...");
   }
-
-  // Kecepatan exhaust tidak dibaca dari website.
-  // Website hanya menampilkan /inkubator/speed_kipas_aktual.
 }
 
 // =====================================================
-// 21. KIRIM DATA FIREBASE
+// 18. FIREBASE
 // =====================================================
 
-void kirimDataFirebase() {
+const int BACA_GAGAL = 0;        // request gagal (jaringan / izin)
+const int BACA_BUKAN_ANGKA = 1;  // request berhasil, tetapi node kosong / bukan angka
+const int BACA_OK = 2;
 
-  if (
-    WiFi.status() != WL_CONNECTED ||
-    !Firebase.ready()
-  ) {
+void mulaiFirebase() {
+
+  config.database_url = FIREBASE_HOST;
+  config.signer.tokens.legacy_token = FIREBASE_AUTH;
+
+  Firebase.begin(&config, &auth);
+  Firebase.reconnectWiFi(true);
+}
+
+// Menambahkan teks berformat ke buffer JSON (tanpa String)
+void tambahJson(char *buf, size_t ukuran, const char *format, ...) {
+
+  size_t panjang = strlen(buf);
+
+  if (panjang >= ukuran - 1) {
     return;
   }
 
-  if (!isnan(gSuhuDHT)) {
-    Firebase.setFloat(
-      firebaseData,
-      "/inkubator/suhu_dht",
-      gSuhuDHT
-    );
-  }
-
-  if (!isnan(gHumDHT)) {
-    Firebase.setFloat(
-      firebaseData,
-      "/inkubator/kelembapan",
-      gHumDHT
-    );
-  }
-
-  if (!isnan(gSuhuMax)) {
-    Firebase.setFloat(
-      firebaseData,
-      "/inkubator/suhu_thermocouple",
-      gSuhuMax
-    );
-  }
-
-  Firebase.setBool(
-    firebaseData,
-    "/inkubator/status_heater",
-    statusHeater
-  );
-
-  Firebase.setBool(
-    firebaseData,
-    "/inkubator/status_fan_12v",
-    statusHeater
-  );
-
-  Firebase.setBool(
-    firebaseData,
-    "/inkubator/alarm",
-    statusAlarm
-  );
-
-  Firebase.setFloat(
-    firebaseData,
-    "/inkubator/pid_output",
-    pidOutput
-  );
-
-  // Kirim kecepatan exhaust aktual agar website menampilkan 0% atau 100%.
-  Firebase.setInt(
-    firebaseData,
-    "/inkubator/speed_kipas_aktual",
-    speedKipasAktual
-  );
-
-  heartbeatCounter =
-    (heartbeatCounter + 1) % 1000000;
-
-  Firebase.setInt(
-    firebaseData,
-    "/inkubator/heartbeat",
-    heartbeatCounter
-  );
+  va_list args;
+  va_start(args, format);
+  vsnprintf(buf + panjang, ukuran - panjang, format, args);
+  va_end(args);
 }
 
-// =====================================================
-// 22. SINKRONISASI FIREBASE
-// =====================================================
+int bacaAngkaFirebase(const char *path, float &hasil) {
 
-void sinkronFirebase() {
+  if (!Firebase.get(fbdo, path)) {
+    Serial.print("Firebase GET gagal: ");
+    Serial.println(fbdo.errorReason());
+    return BACA_GAGAL;
+  }
 
-  bacaPengaturanFirebase();
-  kirimDataFirebase();
+  String tipe = fbdo.dataType();
+
+  if (tipe != "int" && tipe != "float" && tipe != "double") {
+    return BACA_BUKAN_ANGKA;
+  }
+
+  float nilai = fbdo.floatData();
+
+  if (!isfinite(nilai)) {
+    return BACA_BUKAN_ANGKA;
+  }
+
+  hasil = nilai;
+
+  return BACA_OK;
 }
 
-// =====================================================
-// 23. LCD
-// =====================================================
+// Mengembalikan false jika koneksi ke Firebase bermasalah
+bool bacaPengaturanFirebase() {
 
-void tampilkanLCD(
-  float suhu,
-  float hum,
-  bool alarm
-) {
+  float nilai = 0;
 
-  lcd.setCursor(0, 0);
+  // ---- Setpoint suhu dari website ----
+  int hasil = bacaAngkaFirebase(PATH_SETPOINT, nilai);
 
-  if (alarm) {
+  if (hasil == BACA_GAGAL) {
+    return false;
+  }
 
-    lcd.print("!! OVERHEAT !!  ");
-
+  if (hasil == BACA_OK && nilai >= SETPOINT_MIN && nilai <= SETPOINT_MAX) {
+    setpointSuhu = nilai;
+    perluSinkronSetpoint = false;
   } else {
-
-    lcd.print("T:");
-
-    if (isnan(suhu)) {
-      lcd.print("--.-");
-    } else {
-      lcd.print(suhu, 1);
-    }
-
-    lcd.print("C H:");
-
-    if (isnan(hum)) {
-      lcd.print("--");
-    } else {
-      lcd.print(hum, 0);
-    }
-
-    lcd.print("%   ");
+    // Node kosong / di luar rentang: tulis balik setpoint yang sedang aktif
+    perluSinkronSetpoint = true;
   }
 
-  lcd.setCursor(0, 1);
+  // ---- Target exhaust fan dari slider website (0-100) ----
+  hasil = bacaAngkaFirebase(PATH_TARGET_KIPAS, nilai);
+
+  if (hasil == BACA_GAGAL) {
+    return false;
+  }
+
+  if (hasil == BACA_OK) {
+    targetKipasWeb = constrain((int)lroundf(nilai), 0, 100);
+  }
+
+  return true;
+}
+
+// Semua data dikirim dalam SATU request (PATCH).
+// speed_kipas dan setpoint_suhu SENGAJA tidak ikut ditulis agar tidak menimpa
+// nilai yang diatur dari website.
+bool kirimDataFirebase() {
+
+  static char payload[512];
+  payload[0] = '\0';
+
+  tambahJson(payload, sizeof(payload), "{");
+
+  if (sensorThermocoupleValid) {
+    tambahJson(payload, sizeof(payload),
+      "\"suhu_thermocouple\":%.2f,", suhuThermocouple);
+  } else {
+    tambahJson(payload, sizeof(payload),
+      "\"suhu_thermocouple\":null,");
+  }
+
+  if (sensorDHTValid) {
+    tambahJson(payload, sizeof(payload),
+      "\"suhu_dht\":%.1f,\"kelembapan\":%.1f,", suhuDHT, kelembapan);
+  } else {
+    tambahJson(payload, sizeof(payload),
+      "\"suhu_dht\":null,\"kelembapan\":null,");
+  }
+
+  // Dipertahankan agar kompatibel dengan website (100 = ON, 0 = OFF)
+  tambahJson(payload, sizeof(payload),
+    "\"pid_output\":%.1f,", outputHeater);
+
+  tambahJson(payload, sizeof(payload),
+    "\"status_heater\":%s,", statusHeater ? "true" : "false");
+
+  tambahJson(payload, sizeof(payload),
+    "\"status_fan_12v\":%s,", statusFan12V ? "true" : "false");
+
+  tambahJson(payload, sizeof(payload),
+    "\"" KEY_KIPAS_AKTUAL "\":%d,", speedKipasAktual);
+
+  tambahJson(payload, sizeof(payload),
+    "\"alarm\":%s,", faultLatched ? "true" : "false");
+
+  tambahJson(payload, sizeof(payload),
+    "\"alarm_pesan\":\"%s\",", statusAlarm);
+
+  if (perluSinkronSetpoint) {
+    tambahJson(payload, sizeof(payload),
+      "\"setpoint_suhu\":%.1f,", setpointSuhu);
+  }
+
+  heartbeatCounter = (heartbeatCounter + 1) % 1000000UL;
+
+  tambahJson(payload, sizeof(payload),
+    "\"heartbeat\":%lu}", heartbeatCounter);
+
+  FirebaseJson json;
+  json.setJsonData(String(payload));
+
+  if (!Firebase.updateNode(fbdo, PATH_ROOT, json)) {
+    Serial.print("Firebase UPDATE gagal: ");
+    Serial.println(fbdo.errorReason());
+    return false;
+  }
+
+  perluSinkronSetpoint = false;
+
+  return true;
+}
+
+// Mengembalikan false jika Firebase bermasalah
+bool sinkronFirebase() {
+
+  if (WiFi.status() != WL_CONNECTED || !Firebase.ready()) {
+    return true;
+  }
+
+  if (!bacaPengaturanFirebase()) {
+    return false;
+  }
+
+  return kirimDataFirebase();
+}
+
+// =====================================================
+// 19. LCD
+// =====================================================
+
+void tulisBarisLCD(uint8_t baris, const char *teks) {
+
+  char buf[17];
+
+  snprintf(buf, sizeof(buf), "%-16s", teks);
+
+  lcd.setCursor(0, baris);
+  lcd.print(buf);
+}
+
+void tampilkanLCD() {
+
+  char teks[24];
+
+  if (!sensorThermocoupleValid) {
+    snprintf(teks, sizeof(teks), "THERMO ERROR");
+  } else {
+    snprintf(teks, sizeof(teks), "T:%.1f SP:%.1f",
+      suhuThermocouple, setpointSuhu);
+  }
+
+  tulisBarisLCD(0, teks);
+
+  // Baris 2 bergantian tiap 3 detik
+  bool halamanKedua = ((millis() / 3000UL) % 2UL) == 1UL;
 
   if (faultLatched) {
 
-    lcd.print("FAULT HEATER OFF");
+    tulisBarisLCD(1, halamanKedua ? "EXHAUST FAN 100%" : "FAULT HEATER OFF");
+
+  } else if (halamanKedua) {
+
+    snprintf(teks, sizeof(teks), "EXH:%3d%% WEB:%3d",
+      speedKipasAktual, targetKipasWeb);
+
+    tulisBarisLCD(1, teks);
 
   } else {
 
-    lcd.print("Htr:");
-    lcd.print(statusHeater ? "ON " : "OFF");
+    snprintf(teks, sizeof(teks), "MODE ON/OFF H:%s",
+      statusHeater ? "ON" : "OFF");
 
-    lcd.print(" SP:");
-    lcd.print(setpointSuhu, 1);
-
-    lcd.print(" ");
+    tulisBarisLCD(1, teks);
   }
 }
 
 // =====================================================
-// 24. SETUP
+// 20. LOG SERIAL
+// =====================================================
+
+void cetakStatusSerial() {
+
+  char suhuTeks[24];
+
+  if (sensorThermocoupleValid) {
+    snprintf(suhuTeks, sizeof(suhuTeks), "%.2f C", suhuThermocouple);
+  } else {
+    snprintf(suhuTeks, sizeof(suhuTeks), "ERROR %u/%u",
+      (unsigned)sensorFailCount, (unsigned)SENSOR_FAIL_LIMIT);
+  }
+
+  Serial.printf(
+    "[STATUS] MAX6675: %s | SP: %.1f (ON<%.1f OFF>=%.1f, OT %.1f) | "
+    "Heater: %s | Exhaust: %d%% (web %d%%) | Alarm: %s\n",
+    suhuTeks,
+    setpointSuhu,
+    setpointSuhu - HISTERESIS,
+    setpointSuhu,
+    batasOverTemp(),
+    statusHeater ? "ON" : "OFF",
+    speedKipasAktual,
+    targetKipasWeb,
+    statusAlarm
+  );
+
+  if (sensorDHTValid) {
+    Serial.printf("[DHT11]  Suhu: %.1f C | Kelembapan: %.0f%%\n",
+      suhuDHT, kelembapan);
+  }
+}
+
+// =====================================================
+// 21. SETUP
 // =====================================================
 
 void setup() {
 
   Serial.begin(115200);
 
-  // Kondisi awal relay OFF.
-  pinMode(PIN_RELAY, OUTPUT);
-  pinMode(PIN_RELAY2, OUTPUT);
+  // Menyiapkan pin relay dan langsung mematikan relay
+  digitalWrite(PIN_RELAY_HEATER, RELAY_OFF);
+  digitalWrite(PIN_RELAY_FAN12V, RELAY_OFF);
 
-  digitalWrite(PIN_RELAY, RELAY_OFF);
-  digitalWrite(PIN_RELAY2, RELAY_OFF);
+  pinMode(PIN_RELAY_HEATER, OUTPUT);
+  pinMode(PIN_RELAY_FAN12V, OUTPUT);
 
-  // L298N: inisialisasi arah dan PWM (Arduino-ESP32 Core 3.x).
+  matikanSemuaHeater();
+
+  // L298N
   pinMode(PIN_IN1, OUTPUT);
   pinMode(PIN_IN2, OUTPUT);
-  pinMode(PIN_ENA, OUTPUT);
 
   digitalWrite(PIN_IN1, HIGH);
   digitalWrite(PIN_IN2, LOW);
-  digitalWrite(PIN_ENA, LOW);
 
-  pwmReady = ledcAttach(PIN_ENA, PWM_FREQ, PWM_RES);
+  // PWM Arduino-ESP32 Core 3.x
+  pwmReady = ledcAttach(
+    PIN_ENA,
+    PWM_FREQ,
+    PWM_RESOLUTION
+  );
 
   if (pwmReady) {
     ledcWrite(PIN_ENA, 0);
-    Serial.println("PWM exhaust berhasil diinisialisasi.");
   } else {
-    Serial.println("ERROR: PWM exhaust gagal diinisialisasi.");
+    Serial.println("GAGAL INISIALISASI PWM");
   }
 
-  // Sensor.
+  // Sensor
   dht.begin();
 
-  // LCD.
-  Wire.begin(PIN_SDA_LCD, PIN_SCL_LCD);
+  delay(500);
+
+  // LCD
+  Wire.begin(PIN_SDA, PIN_SCL);
 
   lcd.init();
   lcd.backlight();
 
   lcd.setCursor(0, 0);
-  lcd.print("Inkubator ESP32");
+  lcd.print("INKUBATOR ON/OFF");
 
   lcd.setCursor(0, 1);
-  lcd.print("Memulai PID...");
+  lcd.print("Memulai sistem");
 
-  delay(500);
+  // Sensor awal: beri sampai 3 kali kesempatan sebelum dianggap error
+  for (uint8_t i = 0; i < SENSOR_FAIL_LIMIT; i++) {
 
-  // Pembacaan sensor awal.
-  bacaSensor();
+    bacaSensor();
 
-  if (!maxValid || suhuMax >= BATAS_OVERHEAT) {
-    statusAlarm = true;
-    matikanHeater();
-  }
-
-  if (maxValid) {
-
-    previousTemperature = suhuMax;
-
-  } else {
-
-    Serial.println(
-      "MAX6675 belum valid saat startup."
-    );
-  }
-
-  unsigned long now = millis();
-
-  lastSensorRead = now;
-
-  // PID dihitung pada kesempatan pertama.
-  lastPIDCalculation = now - INTERVAL_PID;
-
-  // Jendela pertama dimulai segera.
-  windowStart = now - PID_WINDOW_MS;
-
-  lastRelayChange = now;
-
-  // Wi-Fi.
-  WiFi.mode(WIFI_STA);
-  WiFi.setAutoReconnect(true);
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-
-  Serial.print("Menghubungkan Wi-Fi");
-
-  unsigned long mulaiWiFi = millis();
-
-  while (
-    WiFi.status() != WL_CONNECTED &&
-    millis() - mulaiWiFi < 15000
-  ) {
+    if (sensorThermocoupleValid) {
+      break;
+    }
 
     delay(300);
-    Serial.print(".");
   }
 
-  Serial.println();
-
-  if (WiFi.status() == WL_CONNECTED) {
-
-    Serial.print("Terhubung. IP: ");
-    Serial.println(WiFi.localIP());
-
-  } else {
-
-    Serial.println(
-      "Wi-Fi belum terhubung. Kendali lokal tetap berjalan."
-    );
+  if (!sensorThermocoupleValid) {
+    sensorFailCount = SENSOR_FAIL_LIMIT;
+    aktifkanFault("SENSOR AWAL ERROR");
   }
 
-  // Firebase.
-  firebaseConfig.database_url = FIREBASE_HOST;
+  // Waktu awal
+  lastSensorTime = millis();
+  lastLCDTime = millis();
+  lastFirebaseTime = millis();
 
-  firebaseConfig.signer.tokens.legacy_token =
-    FIREBASE_AUTH;
+  // Dianggap sudah lama tidak berpindah, jadi heater boleh langsung menyala
+  lastRelayChange = millis() - MIN_RELAY_STATE_MS;
 
-  Firebase.begin(
-    &firebaseConfig,
-    &firebaseAuth
-  );
+  // Exhaust langsung berjalan di kecepatan awal (dengan kick-start)
+  kontrolExhaust();
 
-  Firebase.reconnectWiFi(true);
+  // Jaringan
+  mulaiWiFi();
+  mulaiFirebase();
 
-  if (
-    WiFi.status() == WL_CONNECTED &&
-    Firebase.ready()
-  ) {
-
-    heartbeatCounter = 1;
-
-    Firebase.setInt(
-      firebaseData,
-      "/inkubator/heartbeat",
-      heartbeatCounter
-    );
-  }
-
-  lcd.clear();
-
-  Serial.println();
-  Serial.println("================================");
-  Serial.println("SISTEM PID INKUBATOR TELUR");
-  Serial.println("ESP32 CORE 3.x");
-  Serial.println("MAX6675 = FEEDBACK PID");
-  Serial.println("DHT11 = MONITORING");
-  Serial.println("RELAY ACTIVE LOW");
-  Serial.println("================================");
+  Serial.println("============================");
+  Serial.println("SISTEM INKUBATOR ON/OFF");
+  Serial.println("Closed loop tanpa PID (histeresis)");
+  Serial.println("Arduino ESP32 Core 3.x");
+  Serial.println("Relay Active LOW");
+  Serial.println("Exhaust: slider web (min 30%), fault = 100%");
+  Serial.println("============================");
 }
 
 // =====================================================
-// 25. LOOP UTAMA
+// 22. LOOP UTAMA
 // =====================================================
 
 void loop() {
 
-  unsigned long now = millis();
+  unsigned long sekarang = millis();
 
-  // A. BACA SENSOR.
-  if (now - lastSensorRead >= INTERVAL_SENSOR) {
+  // Membaca sensor
+  if (sekarang - lastSensorTime >= SENSOR_INTERVAL) {
 
-    lastSensorRead = now;
+    lastSensorTime = sekarang;
 
     bacaSensor();
 
-    if (
-      maxGagalBerturut >= MAX_GAGAL_MAKS &&
-      !faultLatched
-    ) {
+    evaluasiKeselamatan();
 
-      aktifkanFault("MAX6675 SENSOR ERROR");
-    }
-
-    if (dhtGagalBerturut >= DHT_GAGAL_MAKS) {
-
-      Serial.println(
-        "Peringatan: DHT11 gagal membaca."
-      );
-    }
-
-    Serial.printf(
-      "DHT11: %.1f C | Hum: %.1f %% | MAX6675: %.1f C\n",
-      suhuDHT,
-      humDHT,
-      suhuMax
-    );
+    cetakStatusSerial();
   }
 
-  // B. HITUNG PID.
-  hitungPID();
+  // Kendali heater ON/OFF dan kipas Intex
+  kontrolHeaterOnOff();
 
-  // C. KENDALI HEATER.
-  kontrolHeaterPID();
-
-  // D. KENDALI EXHAUST.
+  // Kendali exhaust (slider web + failsafe 100%)
   kontrolExhaust();
 
-  // E. LCD.
-  static unsigned long lastLCDUpdate = 0;
+  // LCD
+  if (sekarang - lastLCDTime >= LCD_INTERVAL) {
 
-  if (now - lastLCDUpdate >= 1000) {
+    lastLCDTime = sekarang;
 
-    lastLCDUpdate = now;
-
-    tampilkanLCD(
-      suhuDHT,
-      humDHT,
-      statusAlarm
-    );
+    tampilkanLCD();
   }
 
-  // F. FIREBASE.
-  if (now - lastFirebaseSync >= INTERVAL_FIREBASE) {
+  // WiFi
+  periksaWiFi();
 
-    lastFirebaseSync = now;
+  // Firebase
+  if (
+    firebaseDitunda &&
+    (sekarang - firebaseTundaMulai >= FIREBASE_JEDA_GAGAL)
+  ) {
+    firebaseDitunda = false;
+  }
 
-    if (
-      WiFi.status() == WL_CONNECTED &&
-      Firebase.ready()
-    ) {
+  if (
+    !firebaseDitunda &&
+    (sekarang - lastFirebaseTime >= FIREBASE_INTERVAL)
+  ) {
 
-      sinkronFirebase();
+    lastFirebaseTime = sekarang;
 
-    } else {
-
-      Serial.println(
-        "Firebase/Wi-Fi belum siap."
-      );
+    if (!sinkronFirebase()) {
+      firebaseDitunda = true;
+      firebaseTundaMulai = millis();
     }
-  }
-
-  // G. SERIAL MONITOR.
-  static unsigned long lastSerialPrint = 0;
-
-  if (now - lastSerialPrint >= 3000) {
-
-    lastSerialPrint = now;
-
-    Serial.println("----------------------------");
-
-    Serial.print("Setpoint: ");
-    Serial.print(setpointSuhu);
-    Serial.println(" C");
-
-    Serial.print("Suhu MAX6675: ");
-    Serial.print(suhuMax);
-    Serial.println(" C");
-
-    Serial.print("Output PID: ");
-    Serial.print(pidOutput);
-    Serial.println("%");
-
-    Serial.print("Heater CH1: ");
-    Serial.println(statusHeater ? "ON" : "OFF");
-
-    Serial.print("Kipas 12V CH2: ");
-    Serial.println(statusHeater ? "ON" : "OFF");
-
-    Serial.print("Exhaust 5V: ");
-    Serial.print(speedKipasAktual);
-    Serial.println("%");
-
-    Serial.print("Alarm: ");
-    Serial.println(statusAlarm ? "YA" : "TIDAK");
-
-    Serial.print("Fault: ");
-    Serial.println(faultLatched ? "YA" : "TIDAK");
-
-    Serial.println("----------------------------");
   }
 }
