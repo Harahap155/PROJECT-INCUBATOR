@@ -907,75 +907,6 @@
       overflow: visible;
     }
 
-    /* EXHAUST CONTROL */
-    .exhaust-box {
-      display: grid;
-      grid-template-columns: auto 1fr;
-      gap: 24px;
-      align-items: center;
-      margin-top: 10px;
-    }
-
-    .fan-visual {
-      width: 58px;
-      height: 58px;
-      border-radius: 50%;
-      background: var(--accent-soft);
-      border: 1px solid var(--accent-border);
-      color: var(--accent);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .fan-spin {
-      animation: spinFan 2s linear infinite;
-    }
-
-    @keyframes spinFan {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-
-    .exhaust-metrics {
-      display: flex;
-      align-items: center;
-      gap: 28px;
-      margin-bottom: 12px;
-      flex-wrap: wrap;
-    }
-
-    .exhaust-stat {
-      text-align: center;
-    }
-
-    .exhaust-stat-label {
-      font-size: 0.7rem;
-      color: var(--text-muted);
-      font-weight: 600;
-    }
-
-    .exhaust-stat-val {
-      font-size: 1.25rem;
-      font-weight: 800;
-      color: var(--text-main);
-    }
-
-    .slider-controls {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-
-    input[type="range"] {
-      flex: 1;
-      min-width: 180px;
-      accent-color: var(--accent);
-      height: 6px;
-      cursor: pointer;
-    }
-
     /* CATALOG */
     .catalog-grid {
       display: grid;
@@ -1230,7 +1161,7 @@
           <div class="hero-eyebrow">Laboratorium Kendali & Instrumentasi • Rekayasa Elektro</div>
           <h2 class="hero-title">Kendali Suhu Inkubator Telur Berbasis ON/OFF Histeresis</h2>
           <p class="hero-desc">
-            Sistem ini mengintegrasikan mikrokontroler <strong>ESP32 (Core 3.x)</strong> dengan kendali tertutup (<em>Closed-Loop</em>) <strong>ON/OFF Histeresis tanpa PID</strong> untuk menjaga kestabilan termal ruang penetasan. Menggunakan umpan balik sensor termokopel <strong>MAX6675</strong> setiap 2 detik, pemantauan kelembapan ruang <strong>DHT11</strong>, proteksi jeda relay mekanis <strong>5 detik</strong>, serta kendali kecepatan <strong>Exhaust Fan PWM (L298N)</strong> berbasis web dengan pengaman darurat otomatis <strong>100%</strong>.
+            Sistem ini mengintegrasikan mikrokontroler <strong>ESP32 (Core 3.x)</strong> dengan kendali tertutup (<em>Closed-Loop</em>) <strong>ON/OFF Histeresis tanpa PID</strong> untuk menjaga kestabilan termal ruang penetasan. Menggunakan umpan balik sensor termokopel <strong>MAX6675</strong> setiap 2 detik, pemantauan kelembapan ruang <strong>DHT11</strong>, proteksi jeda relay mekanis <strong>5 detik</strong>, serta <strong>Exhaust Fan otomatis (L298N)</strong> yang mati saat pemanasan dan menyala <strong>100%</strong> setelah setpoint tercapai atau saat kondisi darurat.
           </p>
           <button class="btn-primary" onclick="switchTab('dashboard')">
             Buka Dashboard Telemetri →
@@ -1319,15 +1250,15 @@
           <div class="formula-box">
             <div class="formula-label">6. Frekuensi Switching Relay & Batas Proteksi</div>
             <div class="formula-math">
-              $$f_{\text{switch}} = \dfrac{1}{T_{\text{cycle}}} \quad \text{dengan syarat} \quad t_{\text{ON}},\, t_{\text{OFF}} \ge t_{\text{min}} = 5\text{ detik}$$
+              $$f_{\text{switch}} = \dfrac{1}{T_{\text{cycle}}} \quad \text{dengan syarat} \quad t_{\text{OFF}} \ge t_{\text{min}} = 5\text{ detik}$$
             </div>
             <div class="formula-note">
-              Firmware menahan setiap perubahan status relay minimal $t_{\text{min}} = 5$ detik (<code>MIN_RELAY_STATE_MS</code>) agar frekuensi switching tetap rendah, sehingga umur pakai kontak relay <em>Active-LOW</em> tetap terjaga dari efek <em>chattering</em>.
+              Sebelum menyalakan heater kembali, firmware menunggu minimal $t_{\text{min}} = 5$ detik (<code>MIN_RELAY_STATE_MS</code>), sedangkan pemutusan (OFF) langsung dilakukan, agar frekuensi switching tetap rendah, sehingga umur pakai kontak relay <em>Active-LOW</em> tetap terjaga dari efek <em>chattering</em>.
             </div>
           </div>
 
           <ul class="const-list">
-            <li><strong>Proteksi Relay Mekanis:</strong> Jeda minimum perpindahan status relay <em>Active-LOW</em> adalah $t_{\text{min}} = 5\text{ detik}$ (<code>MIN_RELAY_STATE_MS = 5000</code>).</li>
+            <li><strong>Proteksi Relay Mekanis:</strong> Jeda minimum sebelum relay <em>Active-LOW</em> ON kembali adalah $t_{\text{min}} = 5\text{ detik}$ (<code>MIN_RELAY_STATE_MS = 5000</code>).</li>
             <li><strong>Proteksi Over Temperature:</strong> Aktif otomatis jika suhu terbaca $T_{\text{MAX6675}} \ge T_{\text{setpoint}} + 3.0^\circ\text{C}$ sebanyak $2\times$ berturut-turut.</li>
             <li><strong>Validasi Sensor MAX6675:</strong> Rentang valid $5.0^\circ\text{C} \le T_{\text{MAX6675}} \le 100.0^\circ\text{C}$. Gagal baca $3\times$ berturut-turut mengunci mode <em>Fault Latched</em> (Heater OFF, Exhaust $100\%$).</li>
           </ul>
@@ -1377,22 +1308,19 @@
           <div class="param-item">
             <div>
               <h4>Exhaust Fan 5V (PWM L298N)</h4>
-              <p>Sirkulasi udara dari slider web (dikunci min. 30%, <em>kick-start</em> 1,5 dtk, darurat 100%).</p>
+              <p>Otomatis: mati saat pemanasan, 100% setelah setpoint tercapai sampai heater ON lagi, dan 100% saat darurat.</p>
             </div>
-            <span class="param-pill">30% – 100%</span>
+            <span class="param-pill">0% / 100%</span>
           </div>
 
           <!-- ========================================================= -->
-          <!-- FORMULA TAMBAHAN 7: KONVERSI PWM EXHAUST FAN (DUTY CYCLE) -->
-          <!-- ========================================================= -->
+          <!-- FORMULA 7: LOGIKA EXHAUST FAN -->
           <div class="formula-box">
-            <div class="formula-label">7. Konversi Target Web ke Sinyal PWM Exhaust Fan</div>
+            <div class="formula-label">7. Logika Otomatis Exhaust Fan</div>
             <div class="formula-math">
-              $$\text{Duty}_{\text{PWM}} = \dfrac{\text{Speed}_{\text{web}}}{100\%} \times 255 \,,\quad \text{Speed}_{\text{web}} \ge 30\%$$
+              $$\text{Exhaust} = \begin{cases} 100\% & \text{darurat} \\ 0\% & \text{heater ON} \\ 100\% & T \ge T_{\text{setpoint}} \text{ (ditahan sampai heater ON)} \end{cases}$$
             </div>
-            <div class="formula-note">
-              Nilai persentase kecepatan (0–100%) dari slider web dikonversi menjadi nilai duty cycle 8-bit (0–255) untuk driver L298N. Firmware mengunci nilai minimum pada $30\%$ dan memaksa $100\%$ saat kondisi <em>Fault / Overheat</em> terdeteksi.
-            </div>
+            <div class="formula-note">Sebelum setpoint pertama kali tercapai, exhaust tetap 0%.</div>
           </div>
         </div>
       </div>
@@ -1415,8 +1343,8 @@
           </div>
           <div class="kpi-value" id="kpiThermoVal">--.- <span class="unit">°C</span></div>
           <div class="kpi-meta">
-            <span>Target: <strong id="kpiTargetText">37.5°C</strong></span>
-            <span>Heater ON: <strong id="kpiOnThreshText"><37.0°C</strong></span>
+            <span>Target: <strong id="kpiTargetText">40.0°C</strong></span>
+            <span>Heater ON: <strong id="kpiOnThreshText"><39.5°C</strong></span>
           </div>
           <p class="kpi-desc">Suhu titik panas utama yang menjadi umpan balik langsung kendali ON/OFF histeresis.</p>
         </div>
@@ -1453,8 +1381,8 @@
           </div>
           <div class="kpi-value" id="kpiHeaterOutVal">0% <span class="unit">(OFF)</span></div>
           <div class="kpi-meta">
-            <span>ON: <strong id="kpiHistOnText"><37.0°C</strong></span>
-            <span>OFF: <strong id="kpiHistOffText">≥37.5°C</strong></span>
+            <span>ON: <strong id="kpiHistOnText"><39.5°C</strong></span>
+            <span>OFF: <strong id="kpiHistOffText">≥40.0°C</strong></span>
           </div>
           <p class="kpi-desc">Keluaran kendali tertutup ON/OFF (100% = ON, 0% = OFF) dengan pita histeresis 0.5°C & jeda relay 5 dtk.</p>
         </div>
@@ -1475,7 +1403,7 @@
           </div>
           <div class="kpi-meta">
             <span>Batas Overheat</span>
-            <strong id="kpiOverheatText">40.5°C</strong>
+            <strong id="kpiOverheatText">43.0°C</strong>
           </div>
           <p class="kpi-desc">Proteksi lokal ESP32 (<em>fault latched</em>) memutus pemanas & memacu exhaust 100% saat darurat.</p>
         </div>
@@ -1523,10 +1451,10 @@
             </div>
             <div>
               <div class="actuator-name">Exhaust Fan 5V (PWM)</div>
-              <div class="actuator-sub">Sirkulasi udara • Min. 30%, Fault 100%</div>
+              <div class="actuator-sub">Otomatis • Pemanasan 0%, setpoint/darurat 100%</div>
             </div>
           </div>
-          <span class="state-pill on" id="actExhaustPill">60%</span>
+          <span class="state-pill" id="actExhaustPill">--</span>
         </div>
       </div>
 
@@ -1547,7 +1475,7 @@
 
           <div class="stepper-row">
             <button class="step-btn" onclick="adjustSetpoint(-0.1)" aria-label="Kurangi Setpoint">−</button>
-            <input type="number" class="setpoint-input" id="setpointInput" value="37.5" step="0.1" min="30.0" max="40.0" />
+            <input type="number" class="setpoint-input" id="setpointInput" value="40.0" step="0.1" min="30.0" max="40.0" />
             <button class="step-btn" onclick="adjustSetpoint(0.1)" aria-label="Tambah Setpoint">+</button>
             <button class="btn-primary" style="flex: 1; justify-content: center; height: 40px;" onclick="saveSetpoint()">
               Simpan Target
@@ -1556,7 +1484,7 @@
 
           <div class="preset-row">
             <button class="preset-btn" onclick="setPresetTemp(37.0)">37.0°C</button>
-            <button class="preset-btn active" onclick="setPresetTemp(37.5)">37.5°C Ideal</button>
+            <button class="preset-btn" onclick="setPresetTemp(37.5)">37.5°C Ideal</button>
             <button class="preset-btn" onclick="setPresetTemp(37.8)">37.8°C</button>
             <button class="preset-btn" onclick="setPresetTemp(38.0)">38.0°C</button>
           </div>
@@ -1592,58 +1520,6 @@
         </div>
       </div>
 
-      <!-- BARIS 4: ATUR EXHAUST FAN 5V -->
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title-group">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="3"/>
-              <path d="M12 2a4 4 0 0 1 3.8 5.2M22 12a4 4 0 0 1-5.2 3.8M12 22a4 4 0 0 1-3.8-5.2M2 12a4 4 0 0 1 5.2-3.8"/>
-            </svg>
-            <span>Atur Exhaust Fan 5V</span>
-          </div>
-          <span class="chip">PWM L298N</span>
-        </div>
-
-        <div class="exhaust-box">
-          <div class="fan-visual">
-            <svg id="fanBladeIcon" class="fan-spin" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-              <circle cx="12" cy="12" r="2.5"/>
-              <path d="M12 3c2.5 0 4 1.5 3.5 4-.4 1.8-2 2.5-3.5 2.5"/>
-              <path d="M21 12c0 2.5-1.5 4-4 3.5-1.8-.4-2.5-2-2.5-3.5"/>
-              <path d="M12 21c-2.5 0-4-1.5-3.5-4 .4-1.8 2-2.5 3.5-2.5"/>
-              <path d="M3 12c0-2.5 1.5-4 4-3.5 1.8.4 2.5 2 2.5 3.5"/>
-            </svg>
-          </div>
-
-          <div>
-            <div class="exhaust-metrics">
-              <div class="exhaust-stat">
-                <div class="exhaust-stat-label">Target Web</div>
-                <div class="exhaust-stat-val"><span id="exhaustTargetDisplay">60</span> <small style="font-size:0.75rem;color:var(--text-muted)">%</small></div>
-              </div>
-              <div class="exhaust-stat">
-                <div class="exhaust-stat-label">Aktual ESP32</div>
-                <div class="exhaust-stat-val" style="color: var(--accent);"><span id="exhaustActualDisplay">60</span> <small style="font-size:0.75rem;">%</small></div>
-              </div>
-              <div style="font-size: 0.75rem; color: var(--text-secondary); max-width: 520px;">
-                Slider web mengirim target <strong>0–100%</strong> ke <code>/inkubator/speed_kipas</code>. Firmware mengunci batas bawah <strong>30%</strong> (<em>kick-start</em> 100% selama 1,5 dtk) dan memaksa <strong>100%</strong> saat kondisi <em>Fault / Overheat</em>.
-              </div>
-            </div>
-
-            <div class="slider-controls">
-              <input type="range" id="exhaustSlider" min="0" max="100" value="60" oninput="onExhaustSliderInput(this.value)" />
-              <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                <button class="preset-btn" onclick="setExhaustSpeed(30)">30% Min</button>
-                <button class="preset-btn" onclick="setExhaustSpeed(50)">50%</button>
-                <button class="preset-btn" onclick="setExhaustSpeed(75)">75%</button>
-                <button class="preset-btn" onclick="setExhaustSpeed(100)">100% Max</button>
-                <button class="btn-primary" style="padding: 7px 14px;" onclick="saveExhaustSpeed()">Kirim Kecepatan</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
     </section>
 
     <!-- ==================== VIEW 3: CATALOG ==================== -->
@@ -1734,9 +1610,8 @@
     const HEARTBEAT_TIMEOUT_MS = 12000; // ESP32 offline jika > 12 detik tidak update
 
     // State aplikasi
-    let currentSetpoint = 37.5;
+    let currentSetpoint = 40.0;
     let userEditingSetpoint = false;
-    let userEditingExhaust = false;
 
     let lastHeartbeatVal = null;
     let lastHeartbeatTimestamp = 0;
@@ -1964,22 +1839,11 @@
       actFan12.textContent = fan12On ? "ON" : "OFF";
       actFan12.className = fan12On ? "state-pill on" : "state-pill";
 
-      // Exhaust Fan (Target Web & Aktual ESP32)
-      const targetWeb = typeof data.speed_kipas === "number" ? Math.round(data.speed_kipas) : 60;
-      const aktualEsp = typeof data.speed_kipas_aktual === "number" ? Math.round(data.speed_kipas_aktual) : 30;
-
-      document.getElementById("exhaustTargetDisplay").textContent = targetWeb;
-      document.getElementById("exhaustActualDisplay").textContent = aktualEsp;
-      document.getElementById("actExhaustPill").textContent = `${aktualEsp}%`;
-
-      if (!userEditingExhaust) {
-        document.getElementById("exhaustSlider").value = targetWeb;
-      }
-
-      // Kecepatan animasi ikon kipas
-      const fanBlade = document.getElementById("fanBladeIcon");
-      const dur = Math.max(0.35, 2.6 - (aktualEsp / 100) * 2.1);
-      fanBlade.style.animationDuration = `${dur.toFixed(2)}s`;
+      // Status Exhaust (otomatis dari ESP32)
+      const exhaust = typeof data.speed_kipas_aktual === "number" ? Math.round(data.speed_kipas_aktual) : null;
+      const actExhaust = document.getElementById("actExhaustPill");
+      actExhaust.textContent = exhaust === null ? "--" : (exhaust > 0 ? `ON ${exhaust}%` : "OFF");
+      actExhaust.className = exhaust > 0 ? "state-pill on" : "state-pill";
 
       // Keamanan Sistem / Fault Latched
       const isAlarm = data.alarm === true;
@@ -2015,7 +1879,7 @@
     });
 
     // =========================================================
-    // 6. KONTROL KIRIM SETPOINT & EXHAUST KE FIREBASE
+    // 6. KONTROL KIRIM SETPOINT KE FIREBASE
     // =========================================================
     const setpointInputEl = document.getElementById("setpointInput");
     setpointInputEl.addEventListener("focus", () => { userEditingSetpoint = true; });
@@ -2052,29 +1916,6 @@
           showToast(`Target suhu ${val.toFixed(1)}°C dikirim ke ESP32`);
         })
         .catch(() => showToast("Gagal mengirim setpoint ke Firebase"));
-    }
-
-    function onExhaustSliderInput(val) {
-      userEditingExhaust = true;
-      document.getElementById("exhaustTargetDisplay").textContent = val;
-    }
-
-    function setExhaustSpeed(val) {
-      userEditingExhaust = true;
-      document.getElementById("exhaustSlider").value = val;
-      document.getElementById("exhaustTargetDisplay").textContent = val;
-      saveExhaustSpeed();
-    }
-
-    function saveExhaustSpeed() {
-      const val = parseInt(document.getElementById("exhaustSlider").value, 10);
-      db.ref("/inkubator/speed_kipas").set(val)
-        .then(() => {
-          userEditingExhaust = false;
-          playTone(720, 0.12);
-          showToast(`Target exhaust ${val}% dikirim ke ESP32`);
-        })
-        .catch(() => showToast("Gagal mengirim kecepatan exhaust"));
     }
 
     // =========================================================
