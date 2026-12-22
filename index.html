@@ -1356,16 +1356,16 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
               </svg>
-              <span>Kondisi Ruang</span>
+              <span>Kelembapan Ruang</span>
             </div>
             <span class="chip">DHT11</span>
           </div>
-          <div class="kpi-value" id="kpiDhtVal">--.-<span class="unit">°C</span> / --<span class="unit">%</span></div>
+          <div class="kpi-value" id="kpiDhtVal">-- <span class="unit">% RH</span></div>
           <div class="kpi-meta">
-            <span>Kelembapan</span>
+            <span>Target</span>
             <strong>Ideal 55–65%</strong>
           </div>
-          <p class="kpi-desc">Pemantauan suhu udara ruang dan kelembapan relatif (RH) inkubator (kadaluwarsa > 30 dtk).</p>
+          <p class="kpi-desc">Pemantauan kelembapan relatif (RH) inkubator (kadaluwarsa > 30 dtk).</p>
         </div>
 
         <!-- KPI 3: STATUS KENDALI HEATER -->
@@ -1509,7 +1509,6 @@
 
           <div class="chart-legend">
             <span><i class="legend-dot" style="background: #a84a67;"></i>MAX6675 (Sensor Utama)</span>
-            <span><i class="legend-dot" style="background: #3b82f6;"></i>DHT11 (Suhu Ruang)</span>
             <span><i class="legend-dot" style="background: #e67e22;"></i>Garis Setpoint (OFF)</span>
             <span><i class="legend-dot" style="background: #27ae60;"></i>Ambang ON (−0.5°C)</span>
           </div>
@@ -1622,7 +1621,6 @@
     // Riwayat data grafik (maksimal 20 sampel)
     const MAX_SAMPLES = 20;
     const historyThermo = [];
-    const historyDht = [];
 
     // =========================================================
     // 2. NAVIGASI TAB & TEMA
@@ -1814,14 +1812,10 @@
         document.getElementById("sideThermoText").textContent = `ERROR`;
       }
 
-      // Suhu & Kelembapan DHT11
-      const dhtValid = typeof data.suhu_dht === "number" && typeof data.kelembapan === "number";
-      if (dhtValid) {
-        document.getElementById("kpiDhtVal").innerHTML =
-          `${data.suhu_dht.toFixed(1)}<span class="unit">°C</span> / ${Math.round(data.kelembapan)}<span class="unit">%</span>`;
-      } else {
-        document.getElementById("kpiDhtVal").innerHTML = `--.-<span class="unit">°C</span> / --<span class="unit">%</span>`;
-      }
+      // Kelembapan DHT11
+      const humValid = typeof data.kelembapan === "number";
+      document.getElementById("kpiDhtVal").innerHTML =
+        `${humValid ? Math.round(data.kelembapan) : "--"} <span class="unit">% RH</span>`;
 
       // Status Heater & Kipas 12V
       const heaterOn = data.status_heater === true || Number(data.pid_output) >= 50;
@@ -1869,10 +1863,8 @@
       // Tambah data ke grafik jika sensor valid
       if (thermoValid) {
         historyThermo.push(data.suhu_thermocouple);
-        historyDht.push(dhtValid ? data.suhu_dht : null);
         if (historyThermo.length > MAX_SAMPLES) {
           historyThermo.shift();
-          historyDht.shift();
         }
         renderChart();
       }
@@ -1940,7 +1932,6 @@
       const batasOn = currentSetpoint - HISTERESIS;
       const validValues = [
         ...historyThermo,
-        ...historyDht.filter(v => v !== null),
         currentSetpoint,
         batasOn
       ];
@@ -1977,14 +1968,6 @@
         <!-- Garis Ambang Histeresis (ON) -->
         <line x1="${padL}" y1="${yOn}" x2="${W - padR}" y2="${yOn}" stroke="#27ae60" stroke-width="1.2" stroke-dasharray="3 4"/>
       `;
-
-      // Kurva DHT11
-      const dhtPoints = historyDht
-        .map((v, i) => (v !== null ? `${getX(i).toFixed(1)},${getY(v).toFixed(1)}` : null))
-        .filter(Boolean);
-      if (dhtPoints.length > 1) {
-        svgHtml += `<polyline fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${dhtPoints.join(" ")}"/>`;
-      }
 
       // Kurva MAX6675
       const thermoPoints = historyThermo.map((v, i) => `${getX(i).toFixed(1)},${getY(v).toFixed(1)}`);
