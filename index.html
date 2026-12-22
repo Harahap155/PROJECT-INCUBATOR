@@ -736,6 +736,11 @@
       margin: 8px 0 14px;
     }
 
+    .safety-badge.warn {
+      background: var(--amber-bg);
+      color: var(--amber-text);
+    }
+
     .safety-badge.fault {
       background: var(--red-bg);
       color: var(--red-text);
@@ -1438,7 +1443,7 @@
             <span class="chip">Failsafe</span>
           </div>
           <div>
-            <span class="safety-badge" id="kpiSafetyBadge">AMAN</span>
+            <span class="safety-badge warn" id="kpiSafetyBadge">MENUNGGU DATA</span>
           </div>
           <div class="kpi-meta">
             <span>Batas Overheat</span>
@@ -1895,6 +1900,25 @@
       }
     });
 
+    // Status sistem mengikuti suhu, alarm, dan koneksi ESP32
+    let lastData = null;
+
+    function updateStatus() {
+      const d = lastData;
+      const online = lastHeartbeatVal !== null && (Date.now() - lastHeartbeatTimestamp) <= HEARTBEAT_TIMEOUT_MS;
+      let teks = "NORMAL", kelas = "";
+      if (!d) { teks = "MENUNGGU DATA"; kelas = "warn"; }
+      else if (d.alarm === true) { teks = `FAULT: ${d.alarm_pesan || "ALARM"}`; kelas = "fault"; }
+      else if (!online) { teks = "OFFLINE"; kelas = "warn"; }
+      else if (typeof d.suhu_thermocouple !== "number") { teks = "SENSOR ERROR"; kelas = "fault"; }
+      else if (d.suhu_thermocouple > currentSetpoint + HISTERESIS) { teks = "PANAS"; kelas = "fault"; }
+      else if (d.suhu_thermocouple < currentSetpoint - HISTERESIS) { teks = "PEMANASAN"; kelas = "warn"; }
+      const badge = document.getElementById("kpiSafetyBadge");
+      badge.textContent = teks;
+      badge.className = `safety-badge ${kelas}`;
+    }
+    setInterval(updateStatus, 1000);
+
     // Cek status online ESP32 setiap 1 detik berdasarkan heartbeat
     setInterval(() => {
       const isOnline = lastHeartbeatVal !== null && (Date.now() - lastHeartbeatTimestamp) <= HEARTBEAT_TIMEOUT_MS;
@@ -1926,6 +1950,7 @@
       const data = snapshot.val();
       if (!data) return;
       addLog(data);
+      lastData = data;
 
       // Heartbeat ESP32
       if (typeof data.heartbeat === "number") {
@@ -2002,19 +2027,17 @@
       const faultBanner = document.getElementById("faultBanner");
 
       if (isAlarm) {
-        safetyBadge.textContent = `FAULT: ${alarmMsg}`;
-        safetyBadge.className = "safety-badge fault";
         faultBanner.classList.add("visible");
         document.getElementById("faultBannerTitle").textContent = `⚠ SISTEM FAULT: ${alarmMsg}`;
         if (!alarmPreviouslyActive) {
           playTone(440, 0.35, "sawtooth");
         }
       } else {
-        safetyBadge.textContent = "AMAN";
-        safetyBadge.className = "safety-badge";
         faultBanner.classList.remove("visible");
       }
       alarmPreviouslyActive = isAlarm;
+
+      updateStatus();
 
       // Tambah data ke grafik jika sensor valid
       if (thermoValid) {
