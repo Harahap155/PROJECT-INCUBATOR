@@ -1086,6 +1086,16 @@
           </div>
         </button>
 
+        <button class="nav-btn" data-tab="grafik" onclick="switchTab('grafik')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 3v18h18M7 15l4-5 4 3 5-7"/>
+          </svg>
+          <div>
+            <span class="nav-text-title">Grafik</span>
+            <span class="nav-text-sub">Suhu & Kelembapan</span>
+          </div>
+        </button>
+
         <button class="nav-btn" data-tab="catalog" onclick="switchTab('catalog')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
@@ -1521,6 +1531,30 @@
 
     </section>
 
+    <!-- ==================== VIEW GRAFIK ==================== -->
+    <section class="view-section" id="view-grafik">
+      <div class="card" style="margin-bottom: 16px;">
+        <div class="card-header">
+          <div class="card-title-group"><span>Grafik Suhu</span></div>
+          <span class="chip">MAX6675 (°C)</span>
+        </div>
+        <div class="kpi-desc" id="logTempInfo">Menunggu data dari ESP32...</div>
+        <div class="chart-container" style="height: 260px; margin-top: 10px;">
+          <svg id="logTempSvg" viewBox="0 0 560 220" preserveAspectRatio="none"></svg>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom: 16px;">
+        <div class="card-header">
+          <div class="card-title-group"><span>Grafik Kelembapan Ruang</span></div>
+          <span class="chip">DHT11 (% RH)</span>
+        </div>
+        <div class="kpi-desc" id="logHumInfo">Menunggu data dari ESP32...</div>
+        <div class="chart-container" style="height: 260px; margin-top: 10px;">
+          <svg id="logHumSvg" viewBox="0 0 560 220" preserveAspectRatio="none"></svg>
+        </div>
+      </div>
+    </section>
+
     <!-- ==================== VIEW 3: CATALOG ==================== -->
     <section class="view-section" id="view-catalog">
       <div class="card">
@@ -1622,6 +1656,46 @@
     const MAX_SAMPLES = 20;
     const historyThermo = [];
 
+    // Riwayat halaman Grafik (150 sampel, sekitar 10 menit)
+    const logData = [];
+    let logBeat = null;
+
+    function drawLog(id, key, color, unit) {
+      const pts = logData.filter(d => d[key] !== null);
+      if (!pts.length) return;
+      const vals = pts.map(d => d[key]);
+      const lo = Math.min(...vals), hi = Math.max(...vals);
+      const min = lo - 1, max = hi + 1;
+      const t0 = logData[0].t, span = logData[logData.length - 1].t - t0 || 1;
+      const x = t => 44 + ((t - t0) / span) * 502;
+      const y = v => 12 + ((max - v) / (max - min)) * 180;
+      const grid = [max, (max + min) / 2, min].map(v =>
+        `<line x1="44" x2="546" y1="${y(v)}" y2="${y(v)}" stroke="var(--border-color)" stroke-dasharray="3 3"/>
+         <text x="38" y="${y(v) + 4}" text-anchor="end" font-size="10" fill="var(--text-muted)">${v.toFixed(1)}</text>`).join("");
+      const jam = t => new Date(t).toLocaleTimeString("id-ID");
+      const last = pts[pts.length - 1];
+      document.getElementById(id + "Svg").innerHTML = grid +
+        `<polyline fill="none" stroke="${color}" stroke-width="2.5" points="${pts.map(d => `${x(d.t)},${y(d[key])}`).join(" ")}"/>
+         <circle cx="${x(last.t)}" cy="${y(last[key])}" r="4" fill="${color}"/>
+         <text x="44" y="212" font-size="10" fill="var(--text-muted)">${jam(t0)}</text>
+         <text x="546" y="212" text-anchor="end" font-size="10" fill="var(--text-muted)">${jam(logData[logData.length - 1].t)}</text>`;
+      document.getElementById(id + "Info").textContent =
+        `Terakhir: ${last[key].toFixed(1)}${unit} • Min: ${lo.toFixed(1)}${unit} • Maks: ${hi.toFixed(1)}${unit}`;
+    }
+
+    // Satu sampel per heartbeat baru; data lama saat halaman dibuka diabaikan
+    function addLog(data) {
+      if (typeof data.heartbeat !== "number" || data.heartbeat === logBeat) return;
+      const first = logBeat === null;
+      logBeat = data.heartbeat;
+      if (first) return;
+      const num = v => (typeof v === "number" ? v : null);
+      logData.push({ t: Date.now(), temp: num(data.suhu_thermocouple), hum: num(data.kelembapan) });
+      if (logData.length > 150) logData.shift();
+      drawLog("logTemp", "temp", "#a84a67", "°C");
+      drawLog("logHum", "hum", "#3b82f6", "%");
+    }
+
     // =========================================================
     // 2. NAVIGASI TAB & TEMA
     // =========================================================
@@ -1635,6 +1709,11 @@
         title: "Dashboard Telemetri & Kendali",
         badge: "Live Telemetry",
         subtitle: "Pemantauan Suhu Histeresis, Kelembapan Ruang, Status Aktuator & Target Inkubator"
+      },
+      grafik: {
+        title: "Grafik Suhu & Kelembapan",
+        badge: "Live Chart",
+        subtitle: "Riwayat pembacaan sejak halaman ini dibuka"
       },
       catalog: {
         title: "Catalog Tim & Dosen",
@@ -1770,6 +1849,7 @@
     inkubatorRef.on("value", (snapshot) => {
       const data = snapshot.val();
       if (!data) return;
+      addLog(data);
 
       // Heartbeat ESP32
       if (typeof data.heartbeat === "number") {
