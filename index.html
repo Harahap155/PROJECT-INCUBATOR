@@ -1044,6 +1044,24 @@
         grid-template-columns: 1fr;
       }
     }
+
+    /* TAMPILAN HP */
+    @media (max-width: 600px) {
+      .main-wrapper { padding: 14px 12px 32px; min-width: 0; width: 100%; }
+      .page-title { font-size: 1.1rem; }
+      .page-subtitle { font-size: 0.76rem; }
+      .card { padding: 16px; }
+      #view-beranda .grid-2 { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+      .hero-card { gap: 16px; margin-bottom: 14px; align-items: stretch; }
+      .hero-title { font-size: 1.25rem; }
+      .hero-desc { font-size: 0.82rem; line-height: 1.6; margin-bottom: 16px; }
+      .hero-card .btn-primary { width: 100%; justify-content: center; }
+      .hero-badge-box { width: 100%; min-width: 0; padding: 14px; }
+      .formula-box { padding: 12px 10px; }
+      .formula-math { font-size: 0.82rem; overflow-y: hidden; }
+      .formula-note { font-size: 0.73rem; }
+      .param-item { flex-direction: column; align-items: flex-start; gap: 8px; }
+    }
   </style>
 </head>
 <body>
@@ -1093,6 +1111,17 @@
           <div>
             <span class="nav-text-title">Grafik</span>
             <span class="nav-text-sub">Suhu & Kelembapan</span>
+          </div>
+        </button>
+
+        <button class="nav-btn" data-tab="lokasi" onclick="switchTab('lokasi')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/>
+            <circle cx="12" cy="9.5" r="2.5"/>
+          </svg>
+          <div>
+            <span class="nav-text-title">Lokasi</span>
+            <span class="nav-text-sub">Gedung Teknik Elektronika</span>
           </div>
         </button>
 
@@ -1260,7 +1289,7 @@
           <div class="formula-box">
             <div class="formula-label">6. Frekuensi Switching Relay & Batas Proteksi</div>
             <div class="formula-math">
-              $$f_{\text{switch}} = \dfrac{1}{T_{\text{cycle}}} \quad \text{dengan syarat} \quad t_{\text{OFF}} \ge t_{\text{min}} = 5\text{ detik}$$
+              $$\begin{gathered} f_{\text{switch}} = \dfrac{1}{T_{\text{cycle}}} \\ t_{\text{OFF}} \ge t_{\text{min}} = 5\text{ detik} \end{gathered}$$
             </div>
             <div class="formula-note">
               Sebelum menyalakan heater kembali, firmware menunggu minimal $t_{\text{min}} = 5$ detik (<code>MIN_RELAY_STATE_MS</code>), sedangkan pemutusan (OFF) langsung dilakukan, agar frekuensi switching tetap rendah, sehingga umur pakai kontak relay <em>Active-LOW</em> tetap terjaga dari efek <em>chattering</em>.
@@ -1328,9 +1357,9 @@
           <div class="formula-box">
             <div class="formula-label">7. Logika Otomatis Exhaust Fan</div>
             <div class="formula-math">
-              $$\text{Exhaust} = \begin{cases} 100\% & \text{darurat} \\ 0\% & \text{heater ON} \\ 100\% & T \ge T_{\text{setpoint}} \text{ (ditahan sampai heater ON)} \end{cases}$$
+              $$\text{Exhaust} = \begin{cases} 100\% & \text{darurat} \\ 0\% & \text{heater ON} \\ 100\% & T \ge T_{\text{setpoint}} \end{cases}$$
             </div>
-            <div class="formula-note">Sebelum setpoint pertama kali tercapai, exhaust tetap 0%.</div>
+            <div class="formula-note">Setelah setpoint tercapai, 100% ditahan sampai heater ON lagi. Sebelum setpoint pertama kali tercapai, exhaust tetap 0%.</div>
           </div>
         </div>
       </div>
@@ -1555,6 +1584,22 @@
       </div>
     </section>
 
+    <!-- ==================== VIEW LOKASI ==================== -->
+    <section class="view-section" id="view-lokasi">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title-group"><span>Gedung Teknik Elektronika</span></div>
+          <span class="chip">Poltekba</span>
+        </div>
+        <p style="font-size: 0.84rem; color: var(--text-secondary); margin-bottom: 14px;">
+          Politeknik Negeri Balikpapan, Balikpapan, Kalimantan Timur.
+        </p>
+        <iframe title="Peta Politeknik Negeri Balikpapan" src="https://www.google.com/maps?q=Politeknik+Negeri+Balikpapan&hl=id&z=17&output=embed" loading="lazy" allowfullscreen
+          style="width: 100%; height: 420px; border: 0; border-radius: var(--radius-md); margin-bottom: 14px;"></iframe>
+        <a class="btn-primary" style="text-decoration: none;" href="https://www.google.com/maps?q=Politeknik+Negeri+Balikpapan&hl=id&z=17" target="_blank" rel="noopener">Buka di Google Maps →</a>
+      </div>
+    </section>
+
     <!-- ==================== VIEW 3: CATALOG ==================== -->
     <section class="view-section" id="view-catalog">
       <div class="card">
@@ -1666,19 +1711,23 @@
       const vals = pts.map(d => d[key]);
       const lo = Math.min(...vals), hi = Math.max(...vals);
       const min = lo - 1, max = hi + 1;
+      const svg = document.getElementById(id + "Svg");
+      const W = svg.clientWidth || 560, H = 260;
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      const R = W - 14;
       const t0 = logData[0].t, span = logData[logData.length - 1].t - t0 || 1;
-      const x = t => 44 + ((t - t0) / span) * 502;
-      const y = v => 12 + ((max - v) / (max - min)) * 180;
+      const x = t => 44 + ((t - t0) / span) * (R - 44);
+      const y = v => 12 + ((max - v) / (max - min)) * (H - 40);
       const grid = [max, (max + min) / 2, min].map(v =>
-        `<line x1="44" x2="546" y1="${y(v)}" y2="${y(v)}" stroke="var(--border-color)" stroke-dasharray="3 3"/>
-         <text x="38" y="${y(v) + 4}" text-anchor="end" font-size="10" fill="var(--text-muted)">${v.toFixed(1)}</text>`).join("");
+        `<line x1="44" x2="${R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--border-color)" stroke-dasharray="3 3"/>
+         <text x="38" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="var(--text-muted)">${v.toFixed(1)}</text>`).join("");
       const jam = t => new Date(t).toLocaleTimeString("id-ID");
       const last = pts[pts.length - 1];
-      document.getElementById(id + "Svg").innerHTML = grid +
+      svg.innerHTML = grid +
         `<polyline fill="none" stroke="${color}" stroke-width="2.5" points="${pts.map(d => `${x(d.t)},${y(d[key])}`).join(" ")}"/>
          <circle cx="${x(last.t)}" cy="${y(last[key])}" r="4" fill="${color}"/>
-         <text x="44" y="212" font-size="10" fill="var(--text-muted)">${jam(t0)}</text>
-         <text x="546" y="212" text-anchor="end" font-size="10" fill="var(--text-muted)">${jam(logData[logData.length - 1].t)}</text>`;
+         <text x="44" y="${H - 8}" font-size="12" fill="var(--text-muted)">${jam(t0)}</text>
+         <text x="${R}" y="${H - 8}" text-anchor="end" font-size="12" fill="var(--text-muted)">${jam(logData[logData.length - 1].t)}</text>`;
       document.getElementById(id + "Info").textContent =
         `Terakhir: ${last[key].toFixed(1)}${unit} • Min: ${lo.toFixed(1)}${unit} • Maks: ${hi.toFixed(1)}${unit}`;
     }
@@ -1715,6 +1764,11 @@
         badge: "Live Chart",
         subtitle: "Riwayat pembacaan sejak halaman ini dibuka"
       },
+      lokasi: {
+        title: "Lokasi Proyek",
+        badge: "Poltekba",
+        subtitle: "Gedung Teknik Elektronika, Politeknik Negeri Balikpapan"
+      },
       catalog: {
         title: "Catalog Tim & Dosen",
         badge: "Poltekba • 2TE1",
@@ -1735,7 +1789,16 @@
       document.getElementById("headerSubtitle").textContent = meta.subtitle;
 
       document.getElementById("sidebar").classList.remove("open");
+      redrawCharts();
     }
+
+    function redrawCharts() {
+      renderChart();
+      drawLog("logTemp", "temp", "#a84a67", "°C");
+      drawLog("logHum", "hum", "#3b82f6", "%");
+    }
+
+    window.addEventListener("resize", redrawCharts);
 
     function toggleSidebar() {
       document.getElementById("sidebar").classList.toggle("open");
@@ -2004,7 +2067,8 @@
         return;
       }
 
-      const W = 560, H = 185;
+      const W = svg.clientWidth || 560, H = svg.clientHeight || 185;
+      svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
       const padL = 42, padR = 14, padT = 14, padB = 20;
       const plotW = W - padL - padR;
       const plotH = H - padT - padB;
